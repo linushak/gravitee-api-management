@@ -102,6 +102,9 @@ class ApiSynchronizerTest {
     private ApiKeyRepository apiKeyRepository;
 
     @Mock
+    private io.gravitee.repository.management.apiproducts.ApiProductsRepository apiProductsRepository;
+
+    @Mock
     private DeployerFactory deployerFactory;
 
     @Mock
@@ -124,7 +127,7 @@ class ApiSynchronizerTest {
             eventsFetcher,
             apiManager,
             new ApiMapper(objectMapper, new EnvironmentService(environmentRepository, organizationRepository)),
-            new PlanAppender(objectMapper, planRepository, gatewayConfiguration),
+            new PlanAppender(objectMapper, planRepository, apiProductsRepository, gatewayConfiguration),
             new SubscriptionAppender(subscriptionRepository, new SubscriptionMapper(objectMapper)),
             new ApiKeyAppender(apiKeyRepository, new ApiKeyMapper()),
             deployerFactory,

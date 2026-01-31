@@ -28,6 +28,7 @@ import inmemory.ApiCrudServiceInMemory;
 import inmemory.ApiProductCrudServiceInMemory;
 import inmemory.ApiProductQueryServiceInMemory;
 import inmemory.ApiQueryServiceInMemory;
+import inmemory.PlanQueryServiceInMemory;
 import io.gravitee.apim.core.api.model.Api;
 import io.gravitee.apim.core.api_product.domain_service.ValidateApiProductService;
 import io.gravitee.apim.core.api_product.exception.ApiProductNotFoundException;
@@ -49,6 +50,7 @@ class UpdateApiProductUseCaseTest extends AbstractUseCaseTest {
     private final ApiProductQueryServiceInMemory apiProductQueryService = new ApiProductQueryServiceInMemory();
     private final ApiCrudServiceInMemory apiCrudService = new ApiCrudServiceInMemory();
     private final ApiQueryServiceInMemory apiQueryService = new ApiQueryServiceInMemory(apiCrudService);
+    private final PlanQueryServiceInMemory planQueryService = new PlanQueryServiceInMemory();
     private final EventCrudService eventCrudService = mock(EventCrudService.class);
     private final EventLatestCrudService eventLatestCrudService = mock(EventLatestCrudService.class);
     private UpdateApiProductUseCase updateApiProductUseCase;
@@ -56,7 +58,12 @@ class UpdateApiProductUseCaseTest extends AbstractUseCaseTest {
     @BeforeEach
     void setUp() {
         var auditService = new AuditDomainService(auditCrudService, userCrudService, new JacksonJsonDiffProcessor());
-        var validateApiProductService = new ValidateApiProductService(apiQueryService);
+        var validateApiProductService = new ValidateApiProductService(
+            apiQueryService,
+            apiCrudService,
+            planQueryService,
+            apiProductQueryService
+        );
         updateApiProductUseCase = new UpdateApiProductUseCase(
             apiProductCrudService,
             auditService,

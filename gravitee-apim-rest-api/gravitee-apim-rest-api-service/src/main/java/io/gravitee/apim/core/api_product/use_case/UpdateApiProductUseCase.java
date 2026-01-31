@@ -34,9 +34,11 @@ import io.gravitee.apim.core.event.crud_service.EventLatestCrudService;
 import io.gravitee.apim.core.event.model.Event;
 import io.gravitee.common.utils.TimeProvider;
 import io.gravitee.rest.api.model.EventType;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 
 @UseCase
@@ -59,16 +61,29 @@ public class UpdateApiProductUseCase {
 
         ApiProduct beforeUpdate = existingApiProduct
             .toBuilder()
-            .apiIds(existingApiProduct.getApiIds() != null ? new java.util.HashSet<>(existingApiProduct.getApiIds()) : null)
+            .apiIds(existingApiProduct.getApiIds() != null ? new HashSet<>(existingApiProduct.getApiIds()) : null)
             .build();
 
         UpdateApiProduct updateApiProduct = input.updateApiProduct();
-        if (updateApiProduct.getApiIds() != null) {
-            Set<String> allowedApiIds = validateApiProductService.filterApiIdsAllowedInProduct(
+
+        Set<String> finalNewApiIds = updateApiProduct.getApiIds() != null
+            ? validateApiProductService.filterApiIdsAllowedInProduct(
                 input.auditInfo().environmentId(),
                 updateApiProduct.getApiIds().stream().toList()
-            );
-            updateApiProduct.setApiIds(allowedApiIds);
+            )
+            : Set.of();
+
+        Set<String> existingApiIds = existingApiProduct.getApiIds() != null ? existingApiProduct.getApiIds() : Set.of();
+        Set<String> removedApiIds = existingApiIds
+            .stream()
+            .filter(apiId -> !finalNewApiIds.contains(apiId))
+            .collect(Collectors.toSet());
+
+        if (!removedApiIds.isEmpty()) {
+            validateApiProductService.validateApiRemovals(removedApiIds, input.apiProductId());
+        }
+        if (updateApiProduct.getApiIds() != null) {
+            updateApiProduct.setApiIds(finalNewApiIds);
         }
 
         existingApiProduct.update(updateApiProduct);

@@ -50,6 +50,7 @@ import io.gravitee.repository.management.api.EnvironmentRepository;
 import io.gravitee.repository.management.api.OrganizationRepository;
 import io.gravitee.repository.management.api.PlanRepository;
 import io.gravitee.repository.management.api.SubscriptionRepository;
+import io.gravitee.repository.management.apiproducts.ApiProductsRepository;
 import io.reactivex.rxjava3.annotations.NonNull;
 import java.util.List;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -151,8 +152,13 @@ public class SyncConfiguration {
     }
 
     @Bean
-    public PlanAppender planAppender(ObjectMapper objectMapper, PlanRepository planRepository, GatewayConfiguration gatewayConfiguration) {
-        return new PlanAppender(objectMapper, planRepository, gatewayConfiguration);
+    public PlanAppender planAppender(
+        ObjectMapper objectMapper,
+        PlanRepository planRepository,
+        @Lazy ApiProductsRepository apiProductsRepository,
+        GatewayConfiguration gatewayConfiguration
+    ) {
+        return new PlanAppender(objectMapper, planRepository, apiProductsRepository, gatewayConfiguration);
     }
 
     @Bean
