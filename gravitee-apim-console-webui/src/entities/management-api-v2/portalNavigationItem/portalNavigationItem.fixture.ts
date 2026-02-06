@@ -25,6 +25,8 @@ import {
   UpdatePagePortalNavigationItem,
   UpdateLinkPortalNavigationItem,
   UpdateFolderPortalNavigationItem,
+  PortalNavigationApi,
+  UpdateApiPortalNavigationItem,
 } from './portalNavigationItem';
 import { PortalNavigationItemsResponse } from './portalNavigationItemsResponse';
 
@@ -212,6 +214,50 @@ export function fakeUpdateFolderPortalNavigationItem(
     type: 'FOLDER',
     title: 'Updated Folder',
     visibility: 'PUBLIC',
+  };
+
+  if (isFunction(overrides)) {
+    return overrides(base);
+  }
+
+  return {
+    ...base,
+    ...overrides,
+  };
+}
+
+export function fakePortalNavigationApi(overrides?: Partial<PortalNavigationApi>): PortalNavigationApi {
+  const base: PortalNavigationApi = {
+    id: 'nav-api-1',
+    organizationId: 'org-1',
+    environmentId: 'env-1',
+    title: '',
+    type: 'API',
+    order: 1,
+    area: 'HOMEPAGE',
+    published: true,
+    visibility: 'PUBLIC',
+    apiId: 'api-1',
+    parentId: 'nav-folder-1',
+  };
+
+  if (isFunction(overrides)) {
+    return overrides(base);
+  }
+
+  return {
+    ...base,
+    ...overrides,
+  };
+}
+
+export function fakeUpdateApiPortalNavigationItem(overrides?: Partial<UpdateApiPortalNavigationItem>): UpdateApiPortalNavigationItem {
+  const base: UpdateApiPortalNavigationItem = {
+    published: false,
+    type: 'API',
+    title: '',
+    visibility: 'PUBLIC',
+    apiId: 'api-1',
   };
 
   if (isFunction(overrides)) {
