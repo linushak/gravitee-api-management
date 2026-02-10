@@ -20,7 +20,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatChipHarness } from '@angular/material/chips/testing';
 import { By } from '@angular/platform-browser';
-import { of } from 'rxjs/internal/observable/of';
+import { of } from 'rxjs';
 
 import { TermsAndConditionsDialogHarness } from './components/terms-and-conditions-dialog/terms-and-conditions-dialog.harness';
 import { SubscribeToApiCheckoutHarness } from './subscribe-to-api-checkout/subscribe-to-api-checkout.harness';
@@ -120,7 +120,6 @@ describe('SubscribeToApiComponent', () => {
   });
 
   describe('User subscribes to Push plan', () => {
-    beforeEach(async () => {});
     describe('selects push plan', () => {
       it('should be able to go to consumer configuration form', async () => {
         await init(true);
@@ -196,7 +195,6 @@ describe('SubscribeToApiComponent', () => {
   });
 
   describe('User subscribes to Keyless plan', () => {
-    beforeEach(async () => {});
     describe('Step 1 -- Choose a plan', () => {
       it('should be able to go to step 3 once plan chosen', async () => {
         await init(true);
@@ -217,8 +215,6 @@ describe('SubscribeToApiComponent', () => {
       });
     });
     describe('Step 3 -- Checkout', () => {
-      beforeEach(async () => {});
-
       describe('V4 Proxy', () => {
         beforeEach(async () => {
           await init(true, fakeApi({ id: API_ID, type: 'PROXY', definitionVersion: 'V4', entrypoints: [ENTRYPOINT] }));
@@ -1144,7 +1140,15 @@ describe('SubscribeToApiComponent', () => {
 
   function expectGetSubscriptionsForApi(apiId: string, subscriptions: SubscriptionsResponse = fakeSubscriptionResponse({ data: [] })) {
     httpTestingController
-      .expectOne(`${TESTING_BASE_URL}/subscriptions?apiId=${apiId}&statuses=PENDING&statuses=ACCEPTED&size=-1`)
+      .expectOne(req => {
+        return (
+          req.url === `${TESTING_BASE_URL}/subscriptions` &&
+          req.params.get('apiId') === apiId &&
+          req.params.getAll('statuses')?.includes('PENDING') === true &&
+          req.params.getAll('statuses')?.includes('ACCEPTED') === true &&
+          req.params.get('size') === '-1'
+        );
+      })
       .flush(subscriptions);
   }
 
@@ -1153,9 +1157,16 @@ describe('SubscribeToApiComponent', () => {
     subscriptions: SubscriptionsResponse = fakeSubscriptionResponse({ data: [] }),
   ) {
     httpTestingController
-      .expectOne(
-        `${TESTING_BASE_URL}/subscriptions?applicationId=${applicationId}&statuses=PENDING&statuses=ACCEPTED&statuses=PAUSED&size=-1`,
-      )
+      .expectOne(req => {
+        return (
+          req.url === `${TESTING_BASE_URL}/subscriptions` &&
+          req.params.get('applicationId') === applicationId &&
+          req.params.getAll('statuses')?.includes('PENDING') === true &&
+          req.params.getAll('statuses')?.includes('ACCEPTED') === true &&
+          req.params.getAll('statuses')?.includes('PAUSED') === true &&
+          req.params.get('size') === '-1'
+        );
+      })
       .flush(subscriptions);
   }
 

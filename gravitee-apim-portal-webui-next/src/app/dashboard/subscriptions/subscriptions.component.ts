@@ -13,42 +13,46 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { Component, computed, inject, signal } from '@angular/core';
-import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { rxResource, takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
-import { MatOption, MatSelect } from '@angular/material/select';
-import { map } from 'rxjs';
+import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
+import { defer, merge, of } from 'rxjs';
+import { debounceTime, distinctUntilChanged, filter, map, skip } from 'rxjs/operators';
 
+import {
+  DropdownSearchComponent,
+  ResultsLoaderInput,
+  ResultsLoaderOutput,
+} from '../../../components/dropdown-search/dropdown-search.component';
 import { LoaderComponent } from '../../../components/loader/loader.component';
 import { PaginatedTableComponent, TableColumn } from '../../../components/paginated-table/paginated-table.component';
-import { SubscriptionMetadata, SubscriptionsResponse, SubscriptionStatusEnum } from '../../../entities/subscription';
-import { CapitalizeFirstPipe } from '../../../pipe/capitalize-first.pipe';
+import { SubscriptionMetadata, SubscriptionStatusEnum } from '../../../entities/subscription';
+import { ApiService } from '../../../services/api.service';
 import { ApplicationService } from '../../../services/application.service';
 import { SubscriptionService } from '../../../services/subscription.service';
 
 @Component({
   selector: 'app-subscriptions',
   standalone: true,
-  imports: [
-    MatButton,
-    MatFormField,
-    MatLabel,
-    MatSelect,
-    MatOption,
-    ReactiveFormsModule,
-    LoaderComponent,
-    CapitalizeFirstPipe,
-    PaginatedTableComponent,
-  ],
+  imports: [MatButton, ReactiveFormsModule, LoaderComponent, PaginatedTableComponent, DropdownSearchComponent],
   templateUrl: './subscriptions.component.html',
   styleUrl: './subscriptions.component.scss',
 })
 export default class SubscriptionsComponent {
   private subscriptionService = inject(SubscriptionService);
   private applicationService = inject(ApplicationService);
+  private apiService = inject(ApiService);
+  private router = inject(Router);
+  private activatedRoute = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
+
   subscriptionStatusesList = Object.values(SubscriptionStatusEnum);
+  statusOptions = this.subscriptionStatusesList.map(status => ({
+    value: status,
+    label: this.toTitleCase(status),
+  }));
   tableColumns: TableColumn[] = [
     { id: 'api', label: 'Subscribed API' },
     { id: 'plan', label: 'Plan' },
@@ -58,94 +62,67 @@ export default class SubscriptionsComponent {
   ];
 
   // Form controls for filters
-  apiFilter = new FormControl<string | null>(null);
-  applicationFilter = new FormControl<string | null>(null);
+  apiFilter = new FormControl<string[] | null>(null);
+  applicationFilter = new FormControl<string[] | null>(null);
   statusFilter = new FormControl<SubscriptionStatusEnum[] | null>([]);
 
   // Pagination state
-  pageSize = signal<number>(20);
+  pageSize = signal<number>(10);
   currentPage = signal<number>(1);
 
   // Available options for filters
-  availableApplications = toSignal(this.applicationService.list(1, -1).pipe(map(response => response.data ?? [])));
+  private availableApplicationsResource = rxResource({
+    stream: () => this.applicationService.list(1, -1),
+  });
+  availableApplications = computed(() => this.availableApplicationsResource.value()?.data ?? []);
+  applicationOptions = computed(() =>
+    (this.availableApplications() ?? []).map(app => ({
+      value: app.id,
+      label: app.name,
+    })),
+  );
 
-  // Filter signals
-  private apiFilterSignal = toSignal(this.apiFilter.valueChanges.pipe(map(v => v ?? undefined)), {
-    initialValue: this.apiFilter.value ?? undefined,
-  });
-  private applicationFilterSignal = toSignal(this.applicationFilter.valueChanges.pipe(map(v => v ?? undefined)), {
-    initialValue: this.applicationFilter.value ?? undefined,
-  });
-  private statusFilterSignal = toSignal(this.statusFilter.valueChanges.pipe(map(v => v ?? [])), {
-    initialValue: this.statusFilter.value ?? [],
-  });
+  private apiFilterSignal = this.createFilterSignal(this.apiFilter, [] as string[]);
+  private applicationFilterSignal = this.createFilterSignal(this.applicationFilter, [] as string[]);
+  private statusFilterSignal = this.createFilterSignal(this.statusFilter, [] as SubscriptionStatusEnum[]);
 
-  // Subscriptions Resource
-  subscriptionsResource = rxResource({
-    params: () => ({
-      apiId: this.apiFilterSignal(),
-      applicationId: this.applicationFilterSignal(),
-      statuses: this.statusFilterSignal(),
+  isLoadingSubscriptions = computed(() => this.subscriptionsResource.isLoading());
+
+  filters = computed(() => {
+    const apiIds = this.apiFilterSignal();
+    const applicationIds = this.applicationFilterSignal();
+    const statuses = this.statusFilterSignal();
+    return {
+      apiIds: apiIds?.length ? apiIds : undefined,
+      applicationIds: applicationIds?.length ? applicationIds : undefined,
+      statuses: statuses?.length ? statuses : null,
       size: this.pageSize(),
       page: this.currentPage(),
-    }),
-    stream: (params: {
-      params: {
-        apiId?: string;
-        applicationId?: string;
-        statuses: SubscriptionStatusEnum[] | null;
-        size?: number;
-        page?: number;
-      };
-    }) => this.subscriptionService.list(params.params),
+    };
   });
 
+  subscriptionsResource = rxResource({
+    params: () => this.filters(),
+    stream: ({ params }) => this.subscriptionService.list(params),
+  });
+
+  subscriptionsList = computed(() => this.subscriptionsResource.value());
+
   totalElements = computed(() => {
-    const response = this.subscriptionsResource.value() as SubscriptionsResponse | undefined;
+    const response = this.subscriptionsList();
     return response?.metadata?.['paginateMetaData']?.totalElements ?? response?.data?.length ?? 0;
   });
 
-  rows = computed(() => {
-    const response = this.subscriptionsResource.value() as SubscriptionsResponse | undefined;
-    if (!response?.data) {
-      return [];
-    }
-
-    const statusMap: Record<string, string> = {
-      ACCEPTED: 'Active',
-      PAUSED: 'Suspended',
-      CLOSED: 'Closed',
-      PENDING: 'Pending',
-      REJECTED: 'Rejected',
-    };
-
-    return response.data.map(sub => ({
-      id: sub.id,
-      api: this.retrieveMetadataName(sub.api, response.metadata),
-      plan: this.retrieveMetadataName(sub.plan, response.metadata),
-      application: this.retrieveMetadataName(sub.application, response.metadata),
-      created_at: sub.created_at ?? '',
-      status: statusMap[sub.status] ?? sub.status,
-    }));
-  });
-
-  availableApis = computed(() => {
-    const response = this.subscriptionsResource.value() as SubscriptionsResponse | undefined;
-    const apis: { id: string; name: string }[] = [];
-    if (response?.metadata) {
-      for (const [key, value] of Object.entries(response.metadata)) {
-        // APIs are identified by the presence of 'apiVersion' in their metadata
-        if (typeof value === 'object' && value !== null && 'apiVersion' in value && 'name' in value) {
-          apis.push({ id: key, name: value.name as string });
-        }
-      }
-    }
-    return apis;
-  });
-
   hasSubscriptions = computed(() => {
-    const response = this.subscriptionsResource.value() as SubscriptionsResponse | undefined;
-    const isFiltered = !!this.apiFilterSignal() || !!this.applicationFilterSignal() || (this.statusFilterSignal()?.length ?? 0) > 0;
+    const response = this.subscriptionsList();
+    const apiIds = this.apiFilterSignal();
+    const applicationIds = this.applicationFilterSignal();
+    const statuses = this.statusFilterSignal();
+    const isFiltered = (apiIds?.length ?? 0) > 0 || (applicationIds?.length ?? 0) > 0 || (statuses?.length ?? 0) > 0;
+
+    if (this.isLoadingSubscriptions()) {
+      return true;
+    }
 
     if (!isFiltered) {
       return (response?.data?.length ?? 0) > 0 || this.totalElements() > 0;
@@ -153,28 +130,159 @@ export default class SubscriptionsComponent {
     return true;
   });
 
-  retrieveMetadataName(id: string, metadata: SubscriptionMetadata | undefined): string {
+  rows = computed(() => {
+    const response = this.subscriptionsList();
+    if (!response?.data) {
+      return [];
+    }
+
+    return response.data.map(sub => ({
+      id: sub.id,
+      api: this.retrieveMetadataName(sub.api, response.metadata),
+      plan: this.retrieveMetadataName(sub.plan, response.metadata),
+      application: this.retrieveMetadataName(sub.application, response.metadata),
+      created_at: sub.created_at ?? '',
+      status: this.toTitleCase(sub.status),
+    }));
+  });
+
+  constructor() {
+    this.setupUrlSync();
+  }
+
+  apiResultsLoader = ({ searchTerm, page }: ResultsLoaderInput) =>
+    this.apiService.search(page, 'all', searchTerm ?? '', 10).pipe(
+      map(
+        (response): ResultsLoaderOutput => ({
+          data: (response.data ?? []).map(api => ({ value: api.id, label: api.name })),
+          hasNextPage: (response.metadata?.pagination?.current_page ?? 1) < (response.metadata?.pagination?.total_pages ?? 1),
+        }),
+      ),
+    );
+
+  retrieveMetadataName(id: string, metadata?: SubscriptionMetadata): string {
     return metadata?.[id]?.name ?? id;
   }
 
   onPageChange(page: number): void {
-    this.currentPage.set(page);
+    this.router.navigate([], {
+      relativeTo: this.activatedRoute,
+      queryParams: { page },
+      queryParamsHandling: 'merge',
+    });
   }
 
   onPageSizeChange(size: number): void {
-    this.pageSize.set(size);
-    // Reset to page 1 when page size changes
-    this.currentPage.set(1);
+    this.router.navigate([], {
+      relativeTo: this.activatedRoute,
+      queryParams: { size, page: 1 },
+      queryParamsHandling: 'merge',
+    });
   }
 
   clearFilters(): void {
-    this.apiFilter.reset();
-    this.applicationFilter.reset();
-    this.statusFilter.reset();
-    this.currentPage.set(1);
+    this.router.navigate([], {
+      relativeTo: this.activatedRoute,
+      queryParams: {
+        apiIds: null,
+        applicationIds: null,
+        statuses: null,
+        page: 1,
+      },
+      queryParamsHandling: 'merge',
+    });
   }
 
-  get currentSelectedPage(): number {
-    return this.currentPage();
+  private setupUrlSync() {
+    this.applyQueryParamsFromUrl();
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => this.applyQueryParamsFromUrl());
+
+    toObservable(this.filters)
+      .pipe(
+        skip(1),
+        debounceTime(0),
+        distinctUntilChanged((prev, curr) => JSON.stringify(prev) === JSON.stringify(curr)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(filters => {
+        this.router.navigate([], {
+          relativeTo: this.activatedRoute,
+          queryParams: {
+            apiIds: filters.apiIds,
+            applicationIds: filters.applicationIds,
+            statuses: filters.statuses,
+            page: filters.page,
+            size: filters.size,
+          },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      });
+
+    this.activatedRoute.queryParams.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      this.applyQueryParamsToForm(params);
+    });
+  }
+
+  private applyQueryParamsFromUrl() {
+    const urlTree = this.router.parseUrl(this.router.url);
+    this.applyQueryParamsToForm(urlTree.queryParams);
+  }
+
+  private applyQueryParamsToForm(params: Record<string, unknown>) {
+    if (params['apiIds']) {
+      const apiIds = Array.isArray(params['apiIds']) ? params['apiIds'] : [params['apiIds']];
+      this.apiFilter.setValue(apiIds as string[], { emitEvent: true });
+    } else {
+      this.apiFilter.setValue(null, { emitEvent: true });
+    }
+
+    if (params['applicationIds']) {
+      const applicationIds = Array.isArray(params['applicationIds']) ? params['applicationIds'] : [params['applicationIds']];
+      this.applicationFilter.setValue(applicationIds as string[], { emitEvent: true });
+    } else {
+      this.applicationFilter.setValue(null, { emitEvent: true });
+    }
+
+    if (params['statuses']) {
+      const statuses = Array.isArray(params['statuses']) ? params['statuses'] : [params['statuses']];
+      this.statusFilter.setValue(statuses as SubscriptionStatusEnum[], { emitEvent: true });
+    } else {
+      this.statusFilter.setValue([], { emitEvent: true });
+    }
+
+    if (params['page']) {
+      this.currentPage.set(Number(params['page']));
+    } else {
+      this.currentPage.set(1);
+    }
+
+    if (params['size']) {
+      this.pageSize.set(Number(params['size']));
+    } else {
+      this.pageSize.set(10);
+    }
+  }
+
+  private toTitleCase(value: string): string {
+    return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+  }
+
+  private createFilterSignal<T>(control: FormControl<T>, initialValue: T) {
+    return toSignal(
+      merge(
+        defer(() => of(control.value)),
+        control.valueChanges,
+      ).pipe(
+        map(v => v ?? initialValue),
+        distinctUntilChanged(),
+      ),
+      { initialValue },
+    );
   }
 }

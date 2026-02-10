@@ -15,7 +15,6 @@
  */
 @use '../../../scss/theme/index' as app-theme;
 @use '../../../scss/m3-adapter';
-@use '../../../scss/helper';
 
 :host {
   display: block;
@@ -27,8 +26,8 @@
 
   &__filters {
     display: flex;
-    max-width: fit-content;
-    flex-wrap: wrap;
+    max-width: 50rem;
+    align-items: center;
     margin-bottom: 24px;
     gap: 16px;
   }
