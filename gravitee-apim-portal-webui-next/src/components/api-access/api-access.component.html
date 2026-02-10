@@ -35,7 +35,8 @@
           [planSecurity]="planSecurity"
           [apiKey]="apiKey ?? ''"
           [apiKeyConfigUsername]="apiKeyConfigUsername ?? ''"
-          [clientId]="clientId ?? ''" />
+          [clientId]="clientId ?? ''"
+        />
       } @else {
         @if (planSecurity === 'API_KEY') {
           <app-copy-code id="api-key" class="test-1" title="API Key" [text]="apiKey ?? ''" />
@@ -57,7 +58,8 @@
                 matSuffix
                 (click)="$event.stopPropagation()"
                 [contentToCopy]="selectedEntrypointUrl()"
-                [label]="selectedEntrypointUrl()" />
+                [label]="selectedEntrypointUrl()"
+              />
             </mat-form-field>
           }
 

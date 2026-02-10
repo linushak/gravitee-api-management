@@ -28,7 +28,8 @@ import { MatIcon } from '@angular/material/icon';
       [attr.aria-label]="label"
       [class.clicked]="clicked"
       [cdkCopyToClipboard]="contentToCopy"
-      (cdkCopyToClipboardCopied)="onCopied()">
+      (cdkCopyToClipboardCopied)="onCopied()"
+    >
       <mat-icon>{{ clicked ? 'check' : 'content_copy' }}</mat-icon>
     </button>
   `,
