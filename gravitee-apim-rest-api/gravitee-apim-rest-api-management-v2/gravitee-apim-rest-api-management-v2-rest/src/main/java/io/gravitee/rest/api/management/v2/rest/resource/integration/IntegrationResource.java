@@ -107,7 +107,12 @@ public class IntegrationResource extends AbstractResource {
 
     @GET
     @Produces(MediaType.APPLICATION_JSON)
-    @Permissions({ @Permission(value = RolePermission.INTEGRATION_DEFINITION, acls = { RolePermissionAction.READ }) })
+    @Permissions(
+        {
+            @Permission(value = RolePermission.INTEGRATION_DEFINITION, acls = { RolePermissionAction.READ }),
+            @Permission(value = RolePermission.ENVIRONMENT_INTEGRATION, acls = { RolePermissionAction.READ }),
+        }
+    )
     public Response getIntegrationById(@PathParam("integrationId") String integrationId) {
         var integration = getIntegrationUsecase
             .execute(new GetIntegrationUseCase.Input(integrationId, GraviteeContext.getCurrentOrganization()))
@@ -118,7 +123,12 @@ public class IntegrationResource extends AbstractResource {
 
     @PUT
     @Produces(MediaType.APPLICATION_JSON)
-    @Permissions({ @Permission(value = RolePermission.INTEGRATION_DEFINITION, acls = { RolePermissionAction.UPDATE }) })
+    @Permissions(
+        {
+            @Permission(value = RolePermission.INTEGRATION_DEFINITION, acls = { RolePermissionAction.UPDATE }),
+            @Permission(value = RolePermission.ENVIRONMENT_INTEGRATION, acls = { RolePermissionAction.UPDATE }),
+        }
+    )
     public Response updateIntegration(
         @PathParam("integrationId") String integrationId,
         @Valid @NotNull UpdateIntegration updateIntegration
@@ -133,7 +143,12 @@ public class IntegrationResource extends AbstractResource {
     }
 
     @DELETE
-    @Permissions({ @Permission(value = RolePermission.INTEGRATION_DEFINITION, acls = { RolePermissionAction.DELETE }) })
+    @Permissions(
+        {
+            @Permission(value = RolePermission.INTEGRATION_DEFINITION, acls = { RolePermissionAction.DELETE }),
+            @Permission(value = RolePermission.ENVIRONMENT_INTEGRATION, acls = { RolePermissionAction.DELETE }),
+        }
+    )
     public void deleteIntegrationById(@PathParam("integrationId") String integrationId) {
         var input = DeleteIntegrationUseCase.Input.builder().integrationId(integrationId).build();
         deleteIntegrationUseCase.execute(input);
@@ -142,7 +157,12 @@ public class IntegrationResource extends AbstractResource {
     @POST
     @Path("/_ingest")
     @Produces(MediaType.APPLICATION_JSON)
-    @Permissions(@Permission(value = RolePermission.INTEGRATION_DEFINITION, acls = { RolePermissionAction.CREATE }))
+    @Permissions(
+        {
+            @Permission(value = RolePermission.INTEGRATION_DEFINITION, acls = { RolePermissionAction.CREATE }),
+            @Permission(value = RolePermission.ENVIRONMENT_INTEGRATION, acls = { RolePermissionAction.CREATE }),
+        }
+    )
     public void ingestApis(
         @PathParam("integrationId") String integrationId,
         @Valid @NotNull ApisIngest apisIngest,
@@ -158,7 +178,12 @@ public class IntegrationResource extends AbstractResource {
     @GET
     @Path("/_preview")
     @Produces(MediaType.APPLICATION_JSON)
-    @Permissions(@Permission(value = RolePermission.INTEGRATION_DEFINITION, acls = { RolePermissionAction.CREATE }))
+    @Permissions(
+        {
+            @Permission(value = RolePermission.INTEGRATION_DEFINITION, acls = { RolePermissionAction.CREATE }),
+            @Permission(value = RolePermission.ENVIRONMENT_INTEGRATION, acls = { RolePermissionAction.READ }),
+        }
+    )
     public void previewNewIntegrationApis(@PathParam("integrationId") String integrationId, @Suspended final AsyncResponse response) {
         AuditInfo audit = getAuditInfo();
 
@@ -171,7 +196,12 @@ public class IntegrationResource extends AbstractResource {
     @GET
     @Path("/apis")
     @Produces(MediaType.APPLICATION_JSON)
-    @Permissions(@Permission(value = RolePermission.INTEGRATION_DEFINITION, acls = { RolePermissionAction.READ }))
+    @Permissions(
+        {
+            @Permission(value = RolePermission.INTEGRATION_DEFINITION, acls = { RolePermissionAction.READ }),
+            @Permission(value = RolePermission.ENVIRONMENT_INTEGRATION, acls = { RolePermissionAction.READ }),
+        }
+    )
     public IngestedApisResponse getIngestedApis(
         @PathParam("integrationId") String integrationId,
         @BeanParam @Valid PaginationParam paginationParam
