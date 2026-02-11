@@ -18,7 +18,35 @@
 <portal-header
   subtitle="Define the subscription form that will be displayed to users when subscribing to APIs"
   [title]="'Subscription Form'"
-  [showActions]="false"
+  [showActions]="true"
 >
+  @if (canUpdate()) {
+    <div
+      additionalActions
+      [matTooltip]="hasConfigErrors() ? configErrorsTooltip : ''"
+      [matTooltipDisabled]="!hasConfigErrors()"
+      class="actions"
+    >
+      <mat-slide-toggle
+        aria-label="Visible to API consumers"
+        labelPosition="before"
+        [formControl]="enabledControl"
+        data-testid="enable-toggle"
+      >
+        Visible to API consumers
+      </mat-slide-toggle>
+      <button
+        mat-flat-button
+        color="primary"
+        aria-label="Update subscription form"
+        (click)="updateSubscriptionForm()"
+        [disabled]="isSaveDisabled()"
+        [matTooltip]="hasConfigErrors() ? configErrorsTooltip : ''"
+        [matTooltipDisabled]="!hasConfigErrors()"
+      >
+        Save
+      </button>
+    </div>
+  }
 </portal-header>
 <gmd-form-editor [formControl]="contentControl" />
