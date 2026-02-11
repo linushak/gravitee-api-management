@@ -180,6 +180,11 @@
             <artifactId>logback-json-core</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <dependency>
+            <groupId>co.elastic.logging</groupId>
+            <artifactId>logback-ecs-encoder</artifactId>
+            <scope>runtime</scope>
+        </dependency>
 
         <!-- Netty native transport: https://netty.io/wiki/native-transports.html-->
         <dependency>
