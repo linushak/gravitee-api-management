@@ -17,41 +17,41 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { CommonModule, KeyValuePipe } from '@angular/common';
+import { CommonModule, KeyValuePipe, NgOptimizedImage } from '@angular/common';
 import { GioIconsModule } from '@gravitee/ui-particles-angular';
 
 import { ALL_DASHBOARD_TEMPLATES, DashboardTemplate } from '../../../../data-access/templates';
 
 export interface TemplateSelectorDialogResult {
-    template: DashboardTemplate;
+  template: DashboardTemplate;
 }
 
 @Component({
-    selector: 'template-selector-dialog',
-    templateUrl: './template-selector-dialog.component.html',
-    styleUrls: ['./template-selector-dialog.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [CommonModule, KeyValuePipe, MatDialogModule, MatButtonModule, MatIconModule, GioIconsModule],
+  selector: 'template-selector-dialog',
+  templateUrl: './template-selector-dialog.component.html',
+  styleUrls: ['./template-selector-dialog.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule, KeyValuePipe, MatDialogModule, MatButtonModule, MatIconModule, GioIconsModule, NgOptimizedImage],
 })
 export class TemplateSelectorDialogComponent {
-    private readonly dialogRef = inject(MatDialogRef<TemplateSelectorDialogComponent>);
+  private readonly dialogRef = inject(MatDialogRef<TemplateSelectorDialogComponent>);
 
-    public readonly templates = ALL_DASHBOARD_TEMPLATES;
-    public readonly selectedTemplate = signal<DashboardTemplate>(this.templates[0]);
+  public readonly templates = ALL_DASHBOARD_TEMPLATES;
+  public readonly selectedTemplate = signal<DashboardTemplate>(this.templates[0]);
 
-    selectTemplate(template: DashboardTemplate): void {
-        this.selectedTemplate.set(template);
-    }
+  selectTemplate(template: DashboardTemplate): void {
+    this.selectedTemplate.set(template);
+  }
 
-    isSelected(template: DashboardTemplate): boolean {
-        return this.selectedTemplate()?.id === template.id;
-    }
+  isSelected(template: DashboardTemplate): boolean {
+    return this.selectedTemplate()?.id === template.id;
+  }
 
-    onCreate(): void {
-        this.dialogRef.close({ template: this.selectedTemplate() } as TemplateSelectorDialogResult);
-    }
+  onCreate(): void {
+    this.dialogRef.close({ template: this.selectedTemplate() } as TemplateSelectorDialogResult);
+  }
 
-    onCancel(): void {
-        this.dialogRef.close();
-    }
+  onCancel(): void {
+    this.dialogRef.close();
+  }
 }

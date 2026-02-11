@@ -35,13 +35,13 @@ import { MatSort, MatSortHeader } from '@angular/material/sort';
 import { MatIcon } from '@angular/material/icon';
 import { startWith, switchMap, map, debounceTime } from 'rxjs/operators';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { MatDivider } from '@angular/material/list';
 
 import { TemplateSelectorDialogComponent } from './ui/template-selector-dialog/template-selector-dialog.component';
 
 import { GioTableWrapperFilters } from '../../../../shared/components/gio-table-wrapper/gio-table-wrapper.component';
 import { GioTableWrapperModule } from '../../../../shared/components/gio-table-wrapper/gio-table-wrapper.module';
 import { DashboardService } from '../../data-access/dashboard.service';
-import { MatDivider } from '@angular/material/list';
 
 @Component({
   selector: 'dashboards-list',
