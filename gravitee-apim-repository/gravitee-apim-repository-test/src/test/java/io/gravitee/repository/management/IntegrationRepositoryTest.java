@@ -25,9 +25,14 @@ import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import lombok.SneakyThrows;
 import org.assertj.core.api.Condition;
 import org.junit.Test;
+import org.junit.jupiter.api.DisplayNameGeneration;
+import org.junit.jupiter.api.DisplayNameGenerator;
+import org.junit.jupiter.api.Nested;
 
+@DisplayNameGeneration(DisplayNameGenerator.ReplaceUnderscores.class)
 public class IntegrationRepositoryTest extends AbstractManagementRepositoryTest {
 
     @Override
@@ -36,7 +41,7 @@ public class IntegrationRepositoryTest extends AbstractManagementRepositoryTest 
     }
 
     @Test
-    public void shouldCreate() throws TechnicalException {
+    public void should_create() throws TechnicalException {
         var date = new Date();
         var uuid = UUID.random().toString();
         Integration integration = creatIntegration(uuid, date);
@@ -47,7 +52,7 @@ public class IntegrationRepositoryTest extends AbstractManagementRepositoryTest 
     }
 
     @Test
-    public void shouldThrowExceptionWhenInsertSameIdIntegration() throws TechnicalException {
+    public void should_throw_exception_when_insert_same_id_integration() throws TechnicalException {
         var date = new Date();
         var uuid = UUID.random().toString();
         Integration integration = creatIntegration(uuid, date);
@@ -70,7 +75,7 @@ public class IntegrationRepositoryTest extends AbstractManagementRepositoryTest 
     }
 
     @Test
-    public void shouldFindByEnvironmentId() throws TechnicalException {
+    public void should_find_by_environment_id() throws TechnicalException {
         var integrations = integrationRepository
             .findAllByEnvironment("my-env", new PageableBuilder().pageSize(10).pageNumber(0).build())
             .getContent();
@@ -79,7 +84,7 @@ public class IntegrationRepositoryTest extends AbstractManagementRepositoryTest 
     }
 
     @Test
-    public void shouldFindByEnvironmentIdAndGroups() throws TechnicalException {
+    public void should_find_by_environment_id_and_groups() throws TechnicalException {
         var integrations = integrationRepository
             .findAllByEnvironmentAndGroups("my-env", Set.of(), Set.of("group-1"), new PageableBuilder().pageSize(10).pageNumber(0).build())
             .getContent();
@@ -88,7 +93,7 @@ public class IntegrationRepositoryTest extends AbstractManagementRepositoryTest 
     }
 
     @Test
-    public void shouldFindByEnvironmentIdIds() throws TechnicalException {
+    public void should_find_by_environment_id_ids() throws TechnicalException {
         var integrations = integrationRepository
             .findAllByEnvironmentAndGroups(
                 "my-env",
@@ -102,7 +107,7 @@ public class IntegrationRepositoryTest extends AbstractManagementRepositoryTest 
     }
 
     @Test
-    public void shouldFindByEnvironmentIdAndGroupsAndIds() throws TechnicalException {
+    public void should_find_by_environment_id_and_groups_and_ids() throws TechnicalException {
         var integrations = integrationRepository
             .findAllByEnvironmentAndGroups(
                 "my-env",
@@ -116,7 +121,22 @@ public class IntegrationRepositoryTest extends AbstractManagementRepositoryTest 
     }
 
     @Test
-    public void shouldReturnEmptyListWhenEnvironmentIdNotFound() throws TechnicalException {
+    @SneakyThrows
+    public void should_find_by_environment_id_and_without_groups_and_ids() {
+        var integrations = integrationRepository
+            .findAllByEnvironmentAndGroups(
+                "my-env",
+                Set.of("f66274c9-3d8f-44c5-a274-c93d8fb4c5f3"),
+                Set.of(),
+                new PageableBuilder().pageSize(10).pageNumber(0).build()
+            )
+            .getContent();
+
+        assertThat(integrations).hasSize(1).are(haveId("f66274c9-3d8f-44c5-a274-c93d8fb4c5f3"));
+    }
+
+    @Test
+    public void should_return_empty_list_when_environment_id_not_found() throws TechnicalException {
         final List<Integration> integrations = integrationRepository
             .findAllByEnvironment("other-env", new PageableBuilder().pageSize(10).pageNumber(0).build())
             .getContent();

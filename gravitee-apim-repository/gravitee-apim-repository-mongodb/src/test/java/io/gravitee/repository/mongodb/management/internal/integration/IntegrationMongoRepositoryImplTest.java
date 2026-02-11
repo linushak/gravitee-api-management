@@ -87,6 +87,39 @@ class IntegrationMongoRepositoryImplTest {
 
     @Test
     @SneakyThrows
+    void findAllByEnvironmentIdAndGroups2() {
+        // Given
+        String environmentId = "env-1";
+        Pageable pageable = new PageableBuilder().pageNumber(0).pageSize(5).build();
+        Collection<String> groups = Set.of();
+        given(mongoTemplate.count(query.capture(), eq(IntegrationMongo.class))).willReturn(0L);
+        given(mongoTemplate.find(query.capture(), eq(IntegrationMongo.class))).willReturn(List.of());
+        Set<String> integrationIds = Set.of();
+        // When
+        Page<IntegrationMongo> result = sut.findAllByEnvironmentIdAndGroups(environmentId, pageable, integrationIds, groups);
+
+        // Then
+        assertThat(result.getContent()).isEmpty();
+
+        JsonNode jsonQuery = MAPPER.readTree(query.getValue().getQueryObject().toJson());
+        assertThat(jsonQuery).isEqualTo(
+            MAPPER.readTree(
+                """
+                {
+                  "$and": [
+                    { "environmentId": "env-1" },
+                    { "$or" : [
+                      { "groups": "grp-1" }
+                    ]}
+                  ]
+                }
+                """
+            )
+        );
+    }
+
+    @Test
+    @SneakyThrows
     void findAllByEnvironmentIdAndGroupsAndId() {
         // Given
         String environmentId = "env-1";
