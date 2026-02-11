@@ -23,7 +23,7 @@
   </button>
   <mat-menu #createMenu="matMenu">
     <button mat-menu-item>Create from scratch</button>
-    <button mat-menu-item>Create from template</button>
+    <button mat-menu-item (click)="openTemplateDialog()">Create from template</button>
   </mat-menu>
 </div>
 
@@ -53,9 +53,11 @@
       <td mat-cell *matCellDef="let element">
         <div class="actions-buttons">
           <gio-action-menu [icon]="'more_vert'">
-            <gio-action-menu-item icon="edit" label="Edit" [routerLink]="'./{{element.id}}'" matTooltip="Edit"></gio-action-menu-item>
-            <gio-action-menu-item icon="gio:copy" label="Duplicate" matTooltip="Duplicate"></gio-action-menu-item>
-            <gio-action-menu-item icon="gio:trash" label="Delete" matTooltip="Delete"></gio-action-menu-item>
+            <gio-action-menu-item label="Open" [routerLink]="'./{{element.id}}'"
+            ></gio-action-menu-item>
+            <gio-action-menu-item label="Copy"></gio-action-menu-item>
+            <mat-divider></mat-divider>
+            <gio-action-menu-item label="Delete"></gio-action-menu-item>
           </gio-action-menu>
         </div>
       </td>
@@ -66,7 +68,8 @@
 
     <!-- Row shown when there is no data -->
     <tr class="mat-mdc-row mdc-data-table__row" *matNoDataRow>
-      <td class="mat-mdc-cell mdc-data-table__cell" [attr.colspan]="displayedColumns.length">No dashboards to display</td>
+      <td class="mat-mdc-cell mdc-data-table__cell" [attr.colspan]="displayedColumns.length">No dashboards to display
+      </td>
     </tr>
   </table>
 </gio-table-wrapper>

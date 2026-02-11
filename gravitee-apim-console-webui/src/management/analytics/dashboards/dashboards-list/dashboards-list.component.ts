@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import { Component, computed, inject, signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { GioActionMenuComponent, GioActionMenuItemComponent } from '@gravitee/ui-particles-angular';
 import { MatButton } from '@angular/material/button';
 import {
@@ -31,14 +32,16 @@ import {
 } from '@angular/material/table';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatSort, MatSortHeader } from '@angular/material/sort';
-import { MatTooltip } from '@angular/material/tooltip';
 import { MatIcon } from '@angular/material/icon';
 import { startWith, switchMap, map, debounceTime } from 'rxjs/operators';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 
+import { TemplateSelectorDialogComponent } from './ui/template-selector-dialog/template-selector-dialog.component';
+
 import { GioTableWrapperFilters } from '../../../../shared/components/gio-table-wrapper/gio-table-wrapper.component';
 import { GioTableWrapperModule } from '../../../../shared/components/gio-table-wrapper/gio-table-wrapper.module';
 import { DashboardService } from '../../data-access/dashboard.service';
+import { MatDivider } from '@angular/material/list';
 
 @Component({
   selector: 'dashboards-list',
@@ -63,14 +66,15 @@ import { DashboardService } from '../../data-access/dashboard.service';
     MatSortHeader,
     MatTable,
     MatNoDataRow,
-    MatTooltip,
     MatMenuTrigger,
+    MatDivider,
   ],
   templateUrl: './dashboards-list.component.html',
   styleUrls: ['./dashboards-list.component.scss'],
 })
 export class DashboardsListComponent {
   private readonly dashboardService = inject(DashboardService);
+  private readonly dialog = inject(MatDialog);
 
   public displayedColumns = ['name', 'createdBy', 'lastUpdated', 'actions'];
 
@@ -102,5 +106,14 @@ export class DashboardsListComponent {
 
   public onSortChanged(sort: { active: string; direction: string }) {
     this.filters.update((f) => ({ ...f, sort: { active: sort.active, direction: sort.direction as 'asc' | 'desc' } }));
+  }
+
+  public openTemplateDialog(): void {
+    this.dialog.open(TemplateSelectorDialogComponent, {
+      width: '1000px',
+      maxWidth: '90vw',
+      height: '600px',
+      maxHeight: '80vh',
+    });
   }
 }
