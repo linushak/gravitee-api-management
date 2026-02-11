@@ -20,8 +20,6 @@ import io.gravitee.apim.core.api.model.Api;
 import io.gravitee.apim.core.api.query_service.ApiQueryService;
 import io.gravitee.common.data.domain.Page;
 import io.gravitee.rest.api.model.common.Pageable;
-import io.gravitee.rest.api.model.common.PageableImpl;
-import java.util.Optional;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 
@@ -32,23 +30,15 @@ public class GetIngestedApisUseCase {
     private final ApiQueryService apiQueryService;
 
     public Output execute(Input input) {
-        var pageable = input.pageable.orElse(new PageableImpl(1, 10));
+        var pageable = input.pageable();
 
-        Page<Api> ingestedApis = apiQueryService.findByIntegrationId(input.integrationId, pageable);
+        Page<Api> ingestedApis = apiQueryService.findByIntegrationId(input.environmentId, input.integrationId, pageable);
 
         return new Output(ingestedApis);
     }
 
     @Builder
-    public record Input(String integrationId, Optional<Pageable> pageable) {
-        public Input(String integrationId) {
-            this(integrationId, Optional.empty());
-        }
-
-        public Input(String integrationId, Pageable pageable) {
-            this(integrationId, Optional.of(pageable));
-        }
-    }
+    public record Input(String environmentId, String integrationId, Pageable pageable) {}
 
     public record Output(Page<Api> ingestedApis) {}
 }

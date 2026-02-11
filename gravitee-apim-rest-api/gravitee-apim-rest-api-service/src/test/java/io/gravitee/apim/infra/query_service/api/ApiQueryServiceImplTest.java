@@ -77,7 +77,7 @@ class ApiQueryServiceImplTest {
         when(apiRepository.search(any(), any(), any(), any())).thenReturn(page);
 
         //When
-        Page<Api> responsePage = service.findByIntegrationId(integrationId, pageable);
+        Page<Api> responsePage = service.findByIntegrationId("env-id", integrationId, pageable);
 
         //Then
         SoftAssertions.assertSoftly(softly -> {
@@ -85,7 +85,7 @@ class ApiQueryServiceImplTest {
             softly.assertThat(responsePage.getPageNumber()).isEqualTo(1);
             softly.assertThat(responsePage.getPageElements()).isEqualTo(1);
             softly.assertThat(responsePage.getTotalElements()).isEqualTo(1);
-            softly.assertThat(responsePage.getContent().get(0).getId()).isEqualTo("api-id");
+            softly.assertThat(responsePage.getContent().getFirst().getId()).isEqualTo("api-id");
         });
     }
 }

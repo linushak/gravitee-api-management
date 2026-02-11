@@ -21,6 +21,7 @@ import fixtures.core.model.ApiFixtures;
 import inmemory.ApiQueryServiceInMemory;
 import io.gravitee.apim.core.api.model.Api;
 import io.gravitee.common.data.domain.Page;
+import io.gravitee.rest.api.model.common.PageableImpl;
 import java.util.List;
 import org.assertj.core.api.AssertionsForClassTypes;
 import org.assertj.core.groups.Tuple;
@@ -29,7 +30,9 @@ import org.junit.jupiter.api.Test;
 
 class GetIngestedApisUseCaseTest {
 
-    private final String INTEGRATION_ID = "integration-id";
+    private static final String INTEGRATION_ID = "integration-id";
+    private static final PageableImpl PAGEABLE = new PageableImpl(1, 10);
+    private static final String ENVIRONMENT_ID = "environment-id";
 
     ApiQueryServiceInMemory apiQueryServiceInMemory = new ApiQueryServiceInMemory();
     GetIngestedApisUseCase usecase;
@@ -43,7 +46,7 @@ class GetIngestedApisUseCaseTest {
     void should_return_ingested_apis_list() {
         apiQueryServiceInMemory.initWith(List.of(ApiFixtures.aFederatedApi()));
 
-        var input = new GetIngestedApisUseCase.Input(INTEGRATION_ID);
+        var input = new GetIngestedApisUseCase.Input(ENVIRONMENT_ID, INTEGRATION_ID, PAGEABLE);
 
         var output = usecase.execute(input).ingestedApis();
 
@@ -56,7 +59,7 @@ class GetIngestedApisUseCaseTest {
         var apis = List.of(ApiFixtures.aFederatedApi());
         apiQueryServiceInMemory.initWith(apis);
 
-        var input = new GetIngestedApisUseCase.Input(INTEGRATION_ID);
+        var input = new GetIngestedApisUseCase.Input(ENVIRONMENT_ID, INTEGRATION_ID, PAGEABLE);
 
         var ingestedApis = usecase.execute(input).ingestedApis();
 

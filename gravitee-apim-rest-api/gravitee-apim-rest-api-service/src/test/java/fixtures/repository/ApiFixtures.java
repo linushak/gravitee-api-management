@@ -35,6 +35,7 @@ public class ApiFixtures {
         .description("api-description")
         .version("api-version")
         .definitionVersion(DefinitionVersion.V4)
+        .environmentId("env-id")
         .createdAt(java.sql.Date.from(Instant.parse("2020-02-01T20:22:02.00Z")))
         .updatedAt(java.sql.Date.from(Instant.parse("2020-02-02T20:22:02.00Z")))
         .deployedAt(java.sql.Date.from(Instant.parse("2020-02-03T20:22:02.00Z")));

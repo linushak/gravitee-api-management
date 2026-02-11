@@ -124,13 +124,18 @@ public class ApiQueryServiceInMemory implements ApiQueryService, InMemoryAlterna
     }
 
     @Override
-    public Page<Api> findByIntegrationId(String integrationId, Pageable pageable) {
+    public Page<Api> findByIntegrationId(String environmentId, String integrationId, Pageable pageable) {
         var pageNumber = pageable.getPageNumber();
         var pageSize = pageable.getPageSize();
 
         var matches = storage
             .stream()
-            .filter(api -> api.getOriginContext() instanceof OriginContext.Integration inte && integrationId.equals(inte.integrationId()))
+            .filter(
+                api ->
+                    api.getOriginContext() instanceof OriginContext.Integration inte &&
+                    integrationId.equals(inte.integrationId()) &&
+                    environmentId.equals(api.getEnvironmentId())
+            )
             .sorted(Comparator.comparing(Api::getUpdatedAt).reversed())
             .toList();
 

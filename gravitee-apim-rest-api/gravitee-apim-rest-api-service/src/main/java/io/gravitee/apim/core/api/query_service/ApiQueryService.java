@@ -30,5 +30,5 @@ public interface ApiQueryService {
 
     Optional<Api> findByEnvironmentIdAndCrossId(String environmentId, String crossId);
 
-    Page<Api> findByIntegrationId(String integrationId, Pageable pageable);
+    Page<Api> findByIntegrationId(String environmentId, String integrationId, Pageable pageable);
 }
