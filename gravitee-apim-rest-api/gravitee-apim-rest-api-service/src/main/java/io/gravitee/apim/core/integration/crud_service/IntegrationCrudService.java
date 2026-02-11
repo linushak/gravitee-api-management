@@ -31,6 +31,10 @@ public interface IntegrationCrudService {
 
     Optional<Integration> findById(String id);
 
+    default Optional<Integration> findByEnvironmentAndId(String environment, String id) {
+        return findById(id).filter(integration -> integration.environmentId().equals(environment));
+    }
+
     <T extends Integration> T update(T integration);
 
     void delete(String id);

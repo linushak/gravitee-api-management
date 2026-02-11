@@ -86,7 +86,7 @@ public class StartIngestIntegrationApisUseCase {
         if (!licenseDomainService.isFederationFeatureAllowed(organizationId)) {
             return Single.error(NotAllowedDomainException.noLicenseForFederation());
         }
-        var integ = integrationCrudService.findById(integrationId).filter(integration -> integration.environmentId().equals(environmentId));
+        var integ = integrationCrudService.findByEnvironmentAndId(environmentId, integrationId);
         if (integ.isEmpty()) {
             return Single.error(new IntegrationNotFoundException(integrationId));
         }

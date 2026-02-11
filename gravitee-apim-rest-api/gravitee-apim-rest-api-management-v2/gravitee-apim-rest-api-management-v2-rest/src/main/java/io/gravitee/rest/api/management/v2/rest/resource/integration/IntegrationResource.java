@@ -114,9 +114,7 @@ public class IntegrationResource extends AbstractResource {
         }
     )
     public Response getIntegrationById(@PathParam("integrationId") String integrationId) {
-        var integration = getIntegrationUsecase
-            .execute(new GetIntegrationUseCase.Input(integrationId, GraviteeContext.getCurrentOrganization()))
-            .integration();
+        var integration = getIntegrationUsecase.execute(new GetIntegrationUseCase.Input(integrationId, getAuditInfo())).integration();
 
         return Response.ok(IntegrationMapper.INSTANCE.map(integration)).build();
     }

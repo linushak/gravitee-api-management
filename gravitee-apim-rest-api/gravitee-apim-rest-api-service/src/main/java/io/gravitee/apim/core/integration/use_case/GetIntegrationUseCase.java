@@ -19,6 +19,7 @@ import static io.gravitee.apim.core.exception.NotAllowedDomainException.noLicens
 
 import io.gravitee.apim.core.UseCase;
 import io.gravitee.apim.core.async_job.query_service.AsyncJobQueryService;
+import io.gravitee.apim.core.audit.model.AuditInfo;
 import io.gravitee.apim.core.integration.crud_service.IntegrationCrudService;
 import io.gravitee.apim.core.integration.exception.IntegrationNotFoundException;
 import io.gravitee.apim.core.integration.model.Integration;
@@ -45,14 +46,17 @@ public class GetIntegrationUseCase {
 
     public Output execute(Input input) {
         var integrationId = input.integrationId();
+        String organizationId = input.auditInfo().organizationId();
 
-        if (!licenseDomainService.isFederationFeatureAllowed(input.organizationId())) {
+        if (!licenseDomainService.isFederationFeatureAllowed(organizationId)) {
             throw noLicenseForFederation();
         }
 
-        var integration = integrationCrudService.findById(integrationId).orElseThrow(() -> new IntegrationNotFoundException(integrationId));
+        var integration = integrationCrudService
+            .findByEnvironmentAndId(input.auditInfo().environmentId(), integrationId)
+            .orElseThrow(() -> new IntegrationNotFoundException(integrationId));
         var primaryOwner = integrationPrimaryOwnerDomainService
-            .getIntegrationPrimaryOwner(input.organizationId(), integration.id())
+            .getIntegrationPrimaryOwner(organizationId, integration.id())
             .map(po -> new IntegrationView.PrimaryOwner(po.id(), po.email(), po.displayName()))
             .onErrorComplete()
             .blockingGet();
@@ -73,7 +77,7 @@ public class GetIntegrationUseCase {
     }
 
     @Builder
-    public record Input(String integrationId, String organizationId) {}
+    public record Input(String integrationId, AuditInfo auditInfo) {}
 
     public record Output(IntegrationView integration) {}
 }

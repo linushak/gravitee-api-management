@@ -35,6 +35,7 @@ import inmemory.MembershipQueryServiceInMemory;
 import inmemory.RoleQueryServiceInMemory;
 import inmemory.UserCrudServiceInMemory;
 import io.gravitee.apim.core.async_job.model.AsyncJob;
+import io.gravitee.apim.core.audit.model.AuditInfo;
 import io.gravitee.apim.core.exception.NotAllowedDomainException;
 import io.gravitee.apim.core.integration.exception.IntegrationNotFoundException;
 import io.gravitee.apim.core.integration.model.Integration;
@@ -66,6 +67,7 @@ class GetIntegrationUseCaseTest {
     private static final ZonedDateTime UPDATED_AT = CREATED_AT;
     private static final String ORGANIZATION_ID = "organization-id";
     private static final String ENV_ID = "my-env";
+    private static final AuditInfo AUDIT_INFO = AuditInfo.builder().environmentId(ENV_ID).organizationId(ORGANIZATION_ID).build();
     private static final String USER_ID = "user-id";
 
     IntegrationCrudServiceInMemory integrationCrudServiceInMemory = new IntegrationCrudServiceInMemory();
@@ -137,7 +139,8 @@ class GetIntegrationUseCaseTest {
     void should_get_integration() {
         //Given
         integrationAgent.configureAgentFor(INTEGRATION_ID, IntegrationAgent.Status.DISCONNECTED);
-        var input = new Input(INTEGRATION_ID, ORGANIZATION_ID);
+
+        var input = new Input(INTEGRATION_ID, AUDIT_INFO);
 
         //When
         GetIntegrationUseCase.Output output = usecase.execute(input);
@@ -175,7 +178,7 @@ class GetIntegrationUseCaseTest {
         var job = givenAnAsyncJob(AsyncJobFixture.aPendingFederatedApiIngestionJob().withSourceId(INTEGRATION_ID));
 
         // When
-        var output = usecase.execute(new Input(INTEGRATION_ID, ORGANIZATION_ID));
+        var output = usecase.execute(new Input(INTEGRATION_ID, AUDIT_INFO));
 
         // Then
         assertThat(output.integration().getPendingJob()).isEqualTo(job);
@@ -183,7 +186,7 @@ class GetIntegrationUseCaseTest {
 
     @Test
     void should_throw_error_when_integration_not_found() {
-        var input = new Input("not-existing-integration-id", ORGANIZATION_ID);
+        var input = new Input("not-existing-integration-id", AUDIT_INFO);
 
         assertThatExceptionOfType(IntegrationNotFoundException.class)
             .isThrownBy(() -> usecase.execute(input))
@@ -196,7 +199,7 @@ class GetIntegrationUseCaseTest {
         when(licenseManager.getOrganizationLicenseOrPlatform(ORGANIZATION_ID)).thenReturn(LicenseFixtures.anOssLicense());
 
         // When
-        var throwable = Assertions.catchThrowable(() -> usecase.execute(new Input(INTEGRATION_ID, ORGANIZATION_ID)));
+        var throwable = Assertions.catchThrowable(() -> usecase.execute(new Input(INTEGRATION_ID, AUDIT_INFO)));
 
         // Then
         assertThat(throwable).isInstanceOf(NotAllowedDomainException.class);
