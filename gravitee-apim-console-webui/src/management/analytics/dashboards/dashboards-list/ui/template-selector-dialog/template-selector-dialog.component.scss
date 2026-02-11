@@ -74,7 +74,7 @@ $primary: mat.m2-get-color-from-palette(gio.$mat-primary-palette, default);
 
     &__preview {
         flex: 1;
-        overflow: hidden;
+        overflow-y: auto;
         border-left: 1px solid rgba(0, 0, 0, 0.12);
         padding-left: 24px;
     }
@@ -151,7 +151,6 @@ $primary: mat.m2-get-color-from-palette(gio.$mat-primary-palette, default);
 }
 
 .preview-panel {
-    height: 100%;
     display: flex;
     flex-direction: column;
 
@@ -181,7 +180,6 @@ $primary: mat.m2-get-color-from-palette(gio.$mat-primary-palette, default);
     }
 
     &__image {
-        flex: 1;
         border-radius: 8px;
         overflow: hidden;
         background: rgba(0, 0, 0, 0.02);
@@ -189,8 +187,8 @@ $primary: mat.m2-get-color-from-palette(gio.$mat-primary-palette, default);
 
         img {
             width: 100%;
-            height: 100%;
-            object-fit: contain;
+            height: auto;
+            display: block;
         }
     }
 }
