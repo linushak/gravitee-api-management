@@ -18,11 +18,16 @@ import { DashboardTemplate } from './dashboard-template.model';
 export const PROXY_DASHBOARD_TEMPLATE: DashboardTemplate = {
   id: 'proxy-performance',
   name: 'Proxy Generic Protocol',
-  description: 'Real-time monitoring of traffic, HTTP errors, and gateway latency.',
+  description:
+    'This dashboard provides a comprehensive overview of API health ' +
+    'and performance by monitoring real-time traffic volume, error rates,' +
+    ' and latencies. It features a breakdown of HTTP status codes,' +
+    ' a time-series comparison between Gateway and Endpoint response times, ' +
+    'and an analysis of the top 5 consuming applications to ensure optimal service reliability.',
   previewImage: 'assets/images/templates/proxy-preview.png',
   initialConfig: {
     name: 'New Proxy Dashboard - ' + Date.now().toString(),
-    labels: { API: 'HTTP / TCP', Group: 'proxy' },
+    labels: { Focus: 'HTTP / TCP', Theme: 'proxy' },
     widgets: [
       {
         id: crypto.randomUUID(),

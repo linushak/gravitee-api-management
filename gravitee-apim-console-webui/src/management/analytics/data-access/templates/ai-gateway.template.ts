@@ -18,11 +18,15 @@ import { DashboardTemplate } from './dashboard-template.model';
 export const AI_GATEWAY_TEMPLATE: DashboardTemplate = {
   id: 'ai-gateway',
   name: 'AI Gateway',
-  description: '---- description ----',
+  description:
+    'Advanced monitoring for AI services. Track token usage, model performance, ' +
+    'and latencies for LLM and MCP-based architectures. It provides deep visibility into ' +
+    'prompt-response cycles and cost-efficiency metrics to ensure your AI infrastructure ' +
+    'remains reliable and scalable under heavy load.',
   previewImage: 'assets/images/templates/ai-gateway-preview.png',
   initialConfig: {
     name: 'New AI Gateway Dashboard - ' + Date.now().toString(),
-    labels: { API: 'LLM / MCP', Group: 'AI' },
+    labels: { Focus: 'LLM / MCP', Theme: 'AI' },
     widgets: [
       {
         id: crypto.randomUUID(),
