@@ -17,11 +17,11 @@ import { DashboardTemplate } from './dashboard-template.model';
 
 export const PROXY_DASHBOARD_TEMPLATE: DashboardTemplate = {
   id: 'proxy-performance',
-  name: 'Proxy Performance',
+  name: 'Proxy Generic Protocol',
   description: 'Real-time monitoring of traffic, HTTP errors, and gateway latency.',
   previewImage: 'assets/images/templates/proxy-preview.png',
   initialConfig: {
-    name: 'New Proxy Dashboard',
+    name: 'New Proxy Dashboard - ' + Date.now().toString(),
     labels: { API: 'Proxy / LLM / MCP', Group: 'dev', Stage: 'prod' },
     widgets: [
       {
