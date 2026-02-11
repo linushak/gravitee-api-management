@@ -22,7 +22,7 @@ export const PROXY_DASHBOARD_TEMPLATE: DashboardTemplate = {
   previewImage: 'assets/images/templates/proxy-preview.png',
   initialConfig: {
     name: 'New Proxy Dashboard - ' + Date.now().toString(),
-    labels: { API: 'Proxy / LLM / MCP', Group: 'dev', Stage: 'prod' },
+    labels: { API: 'HTTP / TCP', Group: 'proxy' },
     widgets: [
       {
         id: crypto.randomUUID(),
