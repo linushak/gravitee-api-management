@@ -919,6 +919,25 @@ paths:
         default:
           $ref: "#/components/responses/Error"
 
+  /portal-navigation-items/_bulk:
+    post:
+      tags:
+        - Portal Navigation Items
+      summary: Create portal navigation items in bulk
+      description: User must have the ENVIRONMENT_DOCUMENTATION[update] permission.
+      operationId: createPortalNavigationItemsInBulk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePortalNavigationItemsRequest"
+        required: true
+      responses:
+        "201":
+          $ref: "#/components/responses/CreatePortalNavigationItemsResponse"
+        default:
+          $ref: "#/components/responses/Error"
+
   /portal-navigation-items/{navId}:
     put:
       tags:
@@ -1993,6 +2012,16 @@ components:
           LINK: "#/components/schemas/CreatePortalNavigationLink"
           API: "#/components/schemas/CreatePortalNavigationApi"
 
+    CreatePortalNavigationItemsRequest:
+      type: object
+      description: Bulk create portal navigation items request
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CreatePortalNavigationItem"
+      required: [ items ]
+
     BaseUpdatePortalNavigationItem:
       type: object
       description: Base portal navigation item for Update
@@ -2639,6 +2668,19 @@ components:
               items:
                 type: array
                 description: List of portal navigation items
+                items:
+                  $ref: "#/components/schemas/PortalNavigationItem"
+
+    CreatePortalNavigationItemsResponse:
+      description: Bulk create portal navigation items response
+      content:
+        application/json:
+          schema:
+            title: "CreatePortalNavigationItemsResponse"
+            properties:
+              items:
+                type: array
+                description: List of created portal navigation items
                 items:
                   $ref: "#/components/schemas/PortalNavigationItem"
 

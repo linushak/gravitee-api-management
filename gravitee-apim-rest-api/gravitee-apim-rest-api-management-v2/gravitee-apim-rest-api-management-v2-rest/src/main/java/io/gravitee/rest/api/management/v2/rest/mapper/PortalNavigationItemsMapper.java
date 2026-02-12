@@ -103,6 +103,29 @@ public interface PortalNavigationItemsMapper {
         };
     }
 
+    default io.gravitee.apim.core.portal_page.model.CreatePortalNavigationItem map(
+        io.gravitee.rest.api.management.v2.rest.model.CreatePortalNavigationItem createPortalNavigationItem
+    ) {
+        return switch (createPortalNavigationItem.getActualInstance()) {
+            case CreatePortalNavigationFolder folder -> map(folder);
+            case CreatePortalNavigationPage page -> map(page);
+            case CreatePortalNavigationLink link -> map(link);
+            case CreatePortalNavigationApi api -> map(api);
+            default -> throw new TechnicalDomainException(
+                String.format(
+                    "Unknown CreatePortalNavigationItem actual instance class %s",
+                    createPortalNavigationItem.getActualInstance().getClass().getSimpleName()
+                )
+            );
+        };
+    }
+
+    default List<io.gravitee.apim.core.portal_page.model.CreatePortalNavigationItem> mapCreatePortalNavigationItems(
+        List<io.gravitee.rest.api.management.v2.rest.model.CreatePortalNavigationItem> createPortalNavigationItems
+    ) {
+        return createPortalNavigationItems.stream().map(this::map).toList();
+    }
+
     default PortalNavigationItemId map(UUID id) {
         return id == null ? null : PortalNavigationItemId.of(id.toString());
     }
