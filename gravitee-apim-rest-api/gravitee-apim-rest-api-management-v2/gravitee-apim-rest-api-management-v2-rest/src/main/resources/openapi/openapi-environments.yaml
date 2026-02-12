@@ -933,7 +933,7 @@ paths:
               $ref: "#/components/schemas/CreatePortalNavigationItemsRequest"
         required: true
       responses:
-        "201":
+        "200":
           $ref: "#/components/responses/CreatePortalNavigationItemsResponse"
         default:
           $ref: "#/components/responses/Error"
