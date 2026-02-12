@@ -37,10 +37,14 @@
           >
             <h3 class="template-card__title">{{ template.name }}</h3>
             <div class="template-card__body">
-              <div class="template-card__image">
-                <img [src]="template.previewImage" [alt]="template.name + ' preview'" />
-              </div>
-              <p class="template-card__description">{{ template.description }}</p>
+              <p class="template-card__description">{{ template.shortDescription }}</p>
+              @if (template.initialConfig?.labels) {
+                <p class="template-card__labels">
+                  @for (label of template.initialConfig.labels | keyvalue; track label.key) {
+                    <span class="gio-badge-neutral">{{ label.key }}:{{ label.value }}</span>
+                  }
+                </p>
+              }
             </div>
           </div>
         }

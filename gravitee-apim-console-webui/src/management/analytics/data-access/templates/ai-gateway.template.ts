@@ -18,6 +18,7 @@ import { DashboardTemplate } from './dashboard-template.model';
 export const AI_GATEWAY_TEMPLATE: DashboardTemplate = {
   id: 'ai-gateway',
   name: 'AI Gateway',
+  shortDescription: 'Core API health: traffic, error rates, and latencies.',
   description:
     'Advanced monitoring for AI services. Track token usage, model performance, ' +
     'and latencies for LLM and MCP-based architectures. It provides deep visibility into ' +

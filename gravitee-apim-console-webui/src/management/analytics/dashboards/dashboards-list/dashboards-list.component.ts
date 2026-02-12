@@ -110,9 +110,10 @@ export class DashboardsListComponent {
 
   public openTemplateDialog(): void {
     this.dialog.open(TemplateSelectorDialogComponent, {
-      width: '1000px',
+      panelClass: 'template-selector-dialog-panel',
+      width: '1300px',
       maxWidth: '90vw',
-      height: '600px',
+      height: '720px',
       maxHeight: '80vh',
     });
   }

@@ -18,6 +18,7 @@ import { DashboardTemplate } from './dashboard-template.model';
 export const PROXY_DASHBOARD_TEMPLATE: DashboardTemplate = {
   id: 'proxy-performance',
   name: 'Proxy Generic Protocol',
+  shortDescription: 'LLM & MCP metrics: token usage and cost tracking.',
   description:
     'This dashboard provides a comprehensive overview of API health ' +
     'and performance by monitoring real-time traffic volume, error rates,' +
