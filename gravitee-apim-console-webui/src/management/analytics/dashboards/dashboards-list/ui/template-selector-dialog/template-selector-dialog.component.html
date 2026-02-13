@@ -17,7 +17,7 @@
 -->
 <div class="template-selector-dialog">
   <div class="template-selector-dialog__header">
-    <h1 mat-dialog-title>Create from template</h1>
+    <h1>Create from template</h1>
   </div>
 
   <mat-dialog-content class="template-selector-dialog__content">
@@ -35,16 +35,9 @@
             role="button"
             [attr.aria-pressed]="isSelected(template)"
           >
-            <h3 class="template-card__title">{{ template.name }}</h3>
+            <h5 class="template-card__title">{{ template.name }}</h5>
             <div class="template-card__body">
               <p class="template-card__description">{{ template.shortDescription }}</p>
-              @if (template.initialConfig?.labels) {
-                <p class="template-card__labels">
-                  @for (label of template.initialConfig.labels | keyvalue; track label.key) {
-                    <span class="gio-badge-neutral">{{ label.key }}:{{ label.value }}</span>
-                  }
-                </p>
-              }
             </div>
           </div>
         }

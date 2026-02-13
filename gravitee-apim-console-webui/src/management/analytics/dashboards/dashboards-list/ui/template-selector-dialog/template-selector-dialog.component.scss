@@ -28,13 +28,7 @@ $primary: mat.m2-get-color-from-palette(gio.$mat-primary-palette, default);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 16px 24px 0;
-
-    h2 {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 500;
-    }
+    padding: 16px 24px;
   }
 
   &__content {
@@ -45,34 +39,20 @@ $primary: mat.m2-get-color-from-palette(gio.$mat-primary-palette, default);
 
   &__layout {
     display: flex;
-    gap: 24px;
     height: 100%;
   }
 
   &__list {
-    width: 28%;
+    width: 20%;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding-right: 8px;
-
-    &::-webkit-scrollbar {
-      width: 6px;
-    }
-
-    &::-webkit-scrollbar-track {
-      background: transparent;
-    }
-
-    &::-webkit-scrollbar-thumb {
-      background-color: rgba(0, 0, 0, 0.2);
-      border-radius: 3px;
-    }
+    padding-right: 24px;
   }
 
   &__preview {
-    width: 72%;
+    width: 80%;
     overflow-y: auto;
     border-left: 1px solid rgba(0, 0, 0, 0.12);
     padding-left: 24px;
@@ -82,38 +62,34 @@ $primary: mat.m2-get-color-from-palette(gio.$mat-primary-palette, default);
 .template-card {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 2px 8px;
-  border: 2px solid transparent;
+  padding: 10px;
+  border: 0.5px solid lightgrey;
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s ease;
-  background: rgba(0, 0, 0, 0.02);
 
   &:hover {
-    background: rgba(0, 0, 0, 0.04);
-    border-color: rgba(0, 0, 0, 0.08);
+    box-shadow: 1px 1px 4px rgba(0, 0, 0, 0.1);
   }
 
   &:focus {
     outline: none;
-    border-color: $primary;
   }
 
   &--selected {
     border-color: $primary;
-    background: rgba($primary, 0.08);
+    box-shadow: inset 0 0 0 2px $primary;
+    background: rgba($primary, 0.05);
 
     &:hover {
-      background: rgba($primary, 0.1);
+      border-color: $primary;
+      box-shadow: inset 0 0 0 2px $primary;
     }
   }
 
   &__title {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 500;
     color: rgba(0, 0, 0, 0.87);
+    margin: 0;
   }
 
   &__image {
@@ -159,20 +135,14 @@ $primary: mat.m2-get-color-from-palette(gio.$mat-primary-palette, default);
 
   &__title {
     margin: 0;
-    font-size: 18px;
-    font-weight: 500;
     color: rgba(0, 0, 0, 0.87);
   }
 
   &__description {
-    margin: 0;
+    margin: 15px 0;
     font-size: 14px;
     color: rgba(0, 0, 0, 0.6);
     line-height: 1.5;
-  }
-
-  &__labels {
-    margin: 15px 0;
   }
 
   &__image {
