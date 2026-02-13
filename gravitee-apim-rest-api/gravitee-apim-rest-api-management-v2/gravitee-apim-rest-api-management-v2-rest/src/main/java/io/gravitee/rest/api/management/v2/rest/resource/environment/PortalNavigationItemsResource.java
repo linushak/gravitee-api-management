@@ -24,8 +24,7 @@ import io.gravitee.apim.core.portal_page.use_case.ListPortalNavigationItemsUseCa
 import io.gravitee.common.http.MediaType;
 import io.gravitee.rest.api.management.v2.rest.mapper.PortalNavigationItemsMapper;
 import io.gravitee.rest.api.management.v2.rest.model.BaseCreatePortalNavigationItem;
-import io.gravitee.rest.api.management.v2.rest.model.CreatePortalNavigationItemsRequest;
-import io.gravitee.rest.api.management.v2.rest.model.CreatePortalNavigationItemsResponse;
+import io.gravitee.rest.api.management.v2.rest.model.CreatePortalNavigationItems;
 import io.gravitee.rest.api.management.v2.rest.model.PortalNavigationItem;
 import io.gravitee.rest.api.management.v2.rest.model.PortalNavigationItemsResponse;
 import io.gravitee.rest.api.management.v2.rest.resource.AbstractResource;
@@ -124,7 +123,7 @@ public class PortalNavigationItemsResource extends AbstractResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     public Response createPortalNavigationItemsInBulk(
-        @Valid @NotNull final CreatePortalNavigationItemsRequest createPortalNavigationItemsRequest
+        @Valid @NotNull final CreatePortalNavigationItems createPortalNavigationItemsRequest
     ) {
         final var executionContext = GraviteeContext.getExecutionContext();
 
@@ -136,7 +135,7 @@ public class PortalNavigationItemsResource extends AbstractResource {
             )
         );
 
-        return Response.ok(new CreatePortalNavigationItemsResponse().items(mapper.map(output.items()))).build();
+        return Response.ok(new PortalNavigationItemsResponse().items(mapper.map(output.items()))).build();
     }
 
     @Path("{navId}")

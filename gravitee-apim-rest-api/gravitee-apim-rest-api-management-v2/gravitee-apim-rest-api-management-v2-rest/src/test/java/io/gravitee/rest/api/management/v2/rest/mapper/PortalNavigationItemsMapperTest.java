@@ -238,12 +238,7 @@ class PortalNavigationItemsMapperTest {
             final var link = PortalNavigationItemsFixtures.aCreatePortalNavigationLink();
             final var api = PortalNavigationItemsFixtures.aCreatePortalNavigationApi();
 
-            final var requestItems = java.util.List.of(
-                new io.gravitee.rest.api.management.v2.rest.model.CreatePortalNavigationItem((CreatePortalNavigationPage) page),
-                new io.gravitee.rest.api.management.v2.rest.model.CreatePortalNavigationItem((CreatePortalNavigationFolder) folder),
-                new io.gravitee.rest.api.management.v2.rest.model.CreatePortalNavigationItem((CreatePortalNavigationLink) link),
-                new io.gravitee.rest.api.management.v2.rest.model.CreatePortalNavigationItem((CreatePortalNavigationApi) api)
-            );
+            final var requestItems = java.util.List.of(page, folder, link, api);
 
             final var result = mapper.mapCreatePortalNavigationItems(requestItems);
 
@@ -256,20 +251,6 @@ class PortalNavigationItemsMapperTest {
                     io.gravitee.apim.core.portal_page.model.PortalNavigationItemType.LINK,
                     io.gravitee.apim.core.portal_page.model.PortalNavigationItemType.API
                 );
-        }
-
-        @Test
-        void should_throw_when_mapping_bulk_create_with_invalid_item_type() {
-            final var invalidItem = new io.gravitee.rest.api.management.v2.rest.model.CreatePortalNavigationItem() {
-                @Override
-                public Object getActualInstance() {
-                    return "invalid-type";
-                }
-            };
-
-            assertThatThrownBy(() -> mapper.mapCreatePortalNavigationItems(java.util.List.of(invalidItem)))
-                .isInstanceOf(io.gravitee.apim.core.exception.TechnicalDomainException.class)
-                .hasMessageContaining("Unknown CreatePortalNavigationItem actual instance class String");
         }
     }
 }

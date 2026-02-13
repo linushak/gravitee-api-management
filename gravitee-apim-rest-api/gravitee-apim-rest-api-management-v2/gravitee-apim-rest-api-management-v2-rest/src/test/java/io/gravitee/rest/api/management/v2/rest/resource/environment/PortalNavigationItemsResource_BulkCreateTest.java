@@ -16,11 +16,13 @@
 package io.gravitee.rest.api.management.v2.rest.resource.environment;
 
 import static assertions.MAPIAssertions.assertThat;
+import static io.gravitee.common.http.HttpStatusCode.BAD_REQUEST_400;
 import static io.gravitee.common.http.HttpStatusCode.FORBIDDEN_403;
 import static io.gravitee.common.http.HttpStatusCode.OK_200;
 import static jakarta.ws.rs.client.Entity.json;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import fixtures.PortalNavigationItemsFixtures;
@@ -29,10 +31,10 @@ import io.gravitee.rest.api.management.v2.rest.mapper.PortalNavigationItemsMappe
 import io.gravitee.rest.api.management.v2.rest.model.BasePortalNavigationItem;
 import io.gravitee.rest.api.management.v2.rest.model.CreatePortalNavigationFolder;
 import io.gravitee.rest.api.management.v2.rest.model.CreatePortalNavigationItem;
-import io.gravitee.rest.api.management.v2.rest.model.CreatePortalNavigationItemsRequest;
-import io.gravitee.rest.api.management.v2.rest.model.CreatePortalNavigationItemsResponse;
+import io.gravitee.rest.api.management.v2.rest.model.CreatePortalNavigationItems;
 import io.gravitee.rest.api.management.v2.rest.model.CreatePortalNavigationLink;
 import io.gravitee.rest.api.management.v2.rest.model.CreatePortalNavigationPage;
+import io.gravitee.rest.api.management.v2.rest.model.PortalNavigationItemsResponse;
 import io.gravitee.rest.api.management.v2.rest.resource.AbstractResourceTest;
 import io.gravitee.rest.api.model.EnvironmentEntity;
 import io.gravitee.rest.api.model.permissions.RolePermission;
@@ -102,7 +104,7 @@ class PortalNavigationItemsResource_BulkCreateTest extends AbstractResourceTest 
     void should_not_create_portal_navigation_items_when_no_permission() {
         // Given
         final var folder = (CreatePortalNavigationFolder) PortalNavigationItemsFixtures.aCreatePortalNavigationFolder();
-        final var request = new CreatePortalNavigationItemsRequest().items(List.of(new CreatePortalNavigationItem(folder)));
+        final var request = new CreatePortalNavigationItems().items(List.of(folder));
         when(
             permissionService.hasPermission(
                 GraviteeContext.getExecutionContext(),
@@ -126,9 +128,7 @@ class PortalNavigationItemsResource_BulkCreateTest extends AbstractResourceTest 
         final var folder = (CreatePortalNavigationFolder) PortalNavigationItemsFixtures.aCreatePortalNavigationFolder();
         final var link = (CreatePortalNavigationLink) PortalNavigationItemsFixtures.aCreatePortalNavigationLink();
 
-        final var request = new CreatePortalNavigationItemsRequest().items(
-            List.of(new CreatePortalNavigationItem(page), new CreatePortalNavigationItem(folder), new CreatePortalNavigationItem(link))
-        );
+        final var request = new CreatePortalNavigationItems().items(List.of(page, folder, link));
 
         final var output = List.of(
             io.gravitee.apim.core.portal_page.model.PortalNavigationItem.from(
@@ -156,7 +156,7 @@ class PortalNavigationItemsResource_BulkCreateTest extends AbstractResourceTest 
         assertThat(response).hasStatus(OK_200);
         verify(bulkCreatePortalNavigationItemUseCase).execute(any());
 
-        final var body = response.readEntity(CreatePortalNavigationItemsResponse.class);
+        final var body = response.readEntity(PortalNavigationItemsResponse.class);
         assertThat(body).isNotNull();
         assertThat(body.getItems()).hasSize(3);
         assertThat(
@@ -166,5 +166,33 @@ class PortalNavigationItemsResource_BulkCreateTest extends AbstractResourceTest 
                 .map(i -> ((BasePortalNavigationItem) i.getActualInstance()).getTitle())
                 .toList()
         ).containsExactly(page.getTitle(), folder.getTitle(), link.getTitle());
+    }
+
+    @Test
+    void should_return_validation_error_when_items_is_null() {
+        // Given
+        final var request = new CreatePortalNavigationItems().items(null);
+
+        // When
+        final var response = target.request().post(json(request));
+
+        // Then
+        assertThat(response).hasStatus(BAD_REQUEST_400);
+        verifyNoInteractions(bulkCreatePortalNavigationItemUseCase);
+    }
+
+    @Test
+    void should_return_validation_error_when_item_title_is_null() {
+        // Given
+        final var folder = (CreatePortalNavigationFolder) PortalNavigationItemsFixtures.aCreatePortalNavigationFolder();
+        folder.setTitle(null);
+        final var request = new CreatePortalNavigationItems().items(List.of(folder));
+
+        // When
+        final var response = target.request().post(json(request));
+
+        // Then
+        assertThat(response).hasStatus(BAD_REQUEST_400);
+        verifyNoInteractions(bulkCreatePortalNavigationItemUseCase);
     }
 }

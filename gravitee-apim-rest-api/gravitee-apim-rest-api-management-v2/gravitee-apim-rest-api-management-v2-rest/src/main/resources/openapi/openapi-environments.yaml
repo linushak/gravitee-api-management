@@ -930,11 +930,11 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreatePortalNavigationItemsRequest"
+              $ref: "#/components/schemas/CreatePortalNavigationItems"
         required: true
       responses:
         "200":
-          $ref: "#/components/responses/CreatePortalNavigationItemsResponse"
+          $ref: "#/components/responses/PortalNavigationItemsResponse"
         default:
           $ref: "#/components/responses/Error"
 
@@ -2012,14 +2012,14 @@ components:
           LINK: "#/components/schemas/CreatePortalNavigationLink"
           API: "#/components/schemas/CreatePortalNavigationApi"
 
-    CreatePortalNavigationItemsRequest:
+    CreatePortalNavigationItems:
       type: object
-      description: Bulk create portal navigation items request
+      description: Portal navigation items to create in bulk
       properties:
         items:
           type: array
           items:
-            $ref: "#/components/schemas/CreatePortalNavigationItem"
+            $ref: "#/components/schemas/BaseCreatePortalNavigationItem"
       required: [ items ]
 
     BaseUpdatePortalNavigationItem:
@@ -2670,20 +2670,6 @@ components:
                 description: List of portal navigation items
                 items:
                   $ref: "#/components/schemas/PortalNavigationItem"
-
-    CreatePortalNavigationItemsResponse:
-      description: Bulk create portal navigation items response
-      content:
-        application/json:
-          schema:
-            title: "CreatePortalNavigationItemsResponse"
-            properties:
-              items:
-                type: array
-                description: List of created portal navigation items
-                items:
-                  $ref: "#/components/schemas/PortalNavigationItem"
-
     PortalPageContentResponse:
       description: Portal page content
       content:
