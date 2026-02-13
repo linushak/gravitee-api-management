@@ -29,8 +29,7 @@ import { OWL_DATE_TIME_FORMATS, OwlDateTimeModule } from '@danielmoncada/angular
 import { OwlMomentDateTimeModule } from '@danielmoncada/angular-datetime-picker-moment-adapter';
 import { GioIconsModule } from '@gravitee/ui-particles-angular';
 
-import { DEFAULT_MORE_FILTERS, ENV_LOGS_DEFAULT_PERIOD, EnvLogsMoreFiltersForm } from '../../../../models/env-logs-more-filters.model';
-import { ENV_LOGS_PERIODS } from '../../env-logs-filter-bar.component';
+import { DEFAULT_MORE_FILTERS, EnvLogsMoreFiltersForm } from '../../../../models/env-logs-more-filters.model';
 import { DATE_TIME_FORMATS } from '../../../../../../../shared/utils/timeFrameRanges';
 import { HTTP_METHODS } from '../../../../../../../entities/management-api-v2';
 
@@ -52,7 +51,6 @@ export const MOCK_PLANS = [
 ];
 
 type MoreFiltersFormGroup = {
-  period: FormControl<{ label: string; value: string } | null>;
   from: FormControl<Moment | null>;
   to: FormControl<Moment | null>;
   statuses: FormControl<Set<number>>;
@@ -96,13 +94,11 @@ export class EnvLogsMoreFiltersComponent {
   closeMoreFilters = output<void>();
   applyMoreFilters = output<EnvLogsMoreFiltersForm>();
 
-  readonly periods = ENV_LOGS_PERIODS;
   readonly httpMethods = HTTP_METHODS;
   readonly entrypoints = MOCK_ENTRYPOINTS;
   readonly plans = MOCK_PLANS;
 
   form = this.fb.group<MoreFiltersFormGroup>({
-    period: this.fb.control<{ label: string; value: string } | null>(ENV_LOGS_DEFAULT_PERIOD),
     from: this.fb.control<Moment | null>(null),
     to: this.fb.control<Moment | null>(null),
     statuses: this.fb.control<Set<number>>(new Set(), { nonNullable: true }),
@@ -143,7 +139,6 @@ export class EnvLogsMoreFiltersComponent {
 
   resetMoreFilters(): void {
     this.form.patchValue({
-      period: ENV_LOGS_DEFAULT_PERIOD,
       from: null,
       to: null,
       entrypoints: null,
@@ -168,7 +163,6 @@ export class EnvLogsMoreFiltersComponent {
   apply(): void {
     const raw = this.form.getRawValue();
     this.applyMoreFilters.emit({
-      period: raw.period ?? undefined,
       from: raw.from ?? null,
       to: raw.to ?? null,
       statuses: this.statuses.size > 0 ? new Set(this.statuses) : new Set(),
@@ -189,7 +183,6 @@ export class EnvLogsMoreFiltersComponent {
 
     this.form.patchValue(
       {
-        period: formValues?.period ?? ENV_LOGS_DEFAULT_PERIOD,
         from: formValues?.from ?? null,
         to: formValues?.to ?? null,
         entrypoints: formValues?.entrypoints ?? null,
@@ -214,19 +207,8 @@ export class EnvLogsMoreFiltersComponent {
       this.updateFormFromInput(this.formValues());
     });
 
-    this.form.controls.period.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.form.controls.from.setValue(null, { emitEvent: false, onlySelf: true });
-      this.form.controls.to.setValue(null, { emitEvent: false, onlySelf: true });
-      this.minDate = null;
-    });
-
     this.form.controls.from.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((from) => {
       this.minDate = from ?? null;
-      this.form.controls.period.setValue(ENV_LOGS_DEFAULT_PERIOD, { emitEvent: false, onlySelf: true });
-    });
-
-    this.form.controls.to.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.form.controls.period.setValue(ENV_LOGS_DEFAULT_PERIOD, { emitEvent: false, onlySelf: true });
     });
   }
 }

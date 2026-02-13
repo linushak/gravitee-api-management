@@ -27,14 +27,6 @@
       <form [formGroup]="form">
         <div class="more-filters__body__block">
           <span class="more-filters__body__title">Date</span>
-          <mat-form-field data-testid="more-filters-period">
-            <mat-label>Period</mat-label>
-            <mat-select formControlName="period" aria-label="Period selection">
-              @for (period of periods; track period.value) {
-                <mat-option [value]="period">{{ period.label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
 
           <mat-form-field>
             <mat-label>From</mat-label>

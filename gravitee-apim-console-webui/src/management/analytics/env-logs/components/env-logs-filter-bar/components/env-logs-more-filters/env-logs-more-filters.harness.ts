@@ -15,6 +15,7 @@
  */
 import { ComponentHarness } from '@angular/cdk/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatInputHarness } from '@angular/material/input/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 
 export class EnvLogsMoreFiltersHarness extends ComponentHarness {
@@ -28,6 +29,13 @@ export class EnvLogsMoreFiltersHarness extends ComponentHarness {
   private getEntrypointsSelect = this.locatorForOptional(MatSelectHarness.with({ ancestor: '[data-testid="more-filters-entrypoints"]' }));
   private getMethodsSelect = this.locatorForOptional(MatSelectHarness.with({ ancestor: '[data-testid="more-filters-methods"]' }));
   private getPlansSelect = this.locatorForOptional(MatSelectHarness.with({ ancestor: '[data-testid="more-filters-plans"]' }));
+  private getMcpMethodInput = this.locatorForOptional(MatInputHarness.with({ ancestor: '[data-testid="more-filters-mcp-method"]' }));
+  private getTransactionIdInput = this.locatorForOptional(
+    MatInputHarness.with({ ancestor: '[data-testid="more-filters-transaction-id"]' }),
+  );
+  private getRequestIdInput = this.locatorForOptional(MatInputHarness.with({ ancestor: '[data-testid="more-filters-request-id"]' }));
+  private getUriInput = this.locatorForOptional(MatInputHarness.with({ ancestor: '[data-testid="more-filters-uri"]' }));
+  private getResponseTimeInput = this.locatorForOptional(MatInputHarness.with({ ancestor: '[data-testid="more-filters-response-time"]' }));
 
   async clickClearAll(): Promise<void> {
     return (await this.getClearAllButton()).click();
@@ -63,5 +71,25 @@ export class EnvLogsMoreFiltersHarness extends ComponentHarness {
 
   async getPlans(): Promise<MatSelectHarness | null> {
     return this.getPlansSelect();
+  }
+
+  async getMcpMethod(): Promise<MatInputHarness | null> {
+    return this.getMcpMethodInput();
+  }
+
+  async getTransactionId(): Promise<MatInputHarness | null> {
+    return this.getTransactionIdInput();
+  }
+
+  async getRequestId(): Promise<MatInputHarness | null> {
+    return this.getRequestIdInput();
+  }
+
+  async getUri(): Promise<MatInputHarness | null> {
+    return this.getUriInput();
+  }
+
+  async getResponseTime(): Promise<MatInputHarness | null> {
+    return this.getResponseTimeInput();
   }
 }

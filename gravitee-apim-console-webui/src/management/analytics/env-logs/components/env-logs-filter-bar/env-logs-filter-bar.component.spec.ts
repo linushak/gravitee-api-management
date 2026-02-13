@@ -156,4 +156,66 @@ describe('EnvLogsFilterBarComponent', () => {
       expect(await refreshButton.isDisabled()).toBe(true);
     });
   });
+
+  describe('removeChip for more filters', () => {
+    it('should remove a status chip from the moreFiltersValues signal', () => {
+      component.moreFiltersValues.set({
+        ...component.moreFiltersValues(),
+        statuses: new Set([200, 404]),
+      });
+      fixture.detectChanges();
+
+      component.removeChip({ key: 'statuses', value: '200', display: '200' });
+
+      const statuses = component.moreFiltersValues().statuses;
+      expect(statuses.has(200)).toBe(false);
+      expect(statuses.has(404)).toBe(true);
+    });
+
+    it('should remove a scalar more-filter chip (e.g. mcpMethod) from the moreFiltersValues signal', () => {
+      component.moreFiltersValues.set({
+        ...component.moreFiltersValues(),
+        mcpMethod: 'tools/list',
+      });
+      fixture.detectChanges();
+
+      component.removeChip({ key: 'mcpMethod', value: 'tools/list', display: 'MCP Method: tools/list' });
+
+      expect(component.moreFiltersValues().mcpMethod).toBeNull();
+    });
+
+    it('should remove an array more-filter chip (e.g. entrypoints) from the moreFiltersValues signal', () => {
+      component.moreFiltersValues.set({
+        ...component.moreFiltersValues(),
+        entrypoints: ['http-proxy', 'sse'],
+      });
+      fixture.detectChanges();
+
+      component.removeChip({ key: 'entrypoints', value: 'http-proxy', display: 'http-proxy' });
+
+      expect(component.moreFiltersValues().entrypoints).toEqual(['sse']);
+    });
+  });
+
+  describe('resetAllFilters with more filters', () => {
+    it('should reset both quick filters and more-filter values', () => {
+      // Set some quick filters
+      component.form.patchValue({ apis: ['api-1'] });
+      // Set some more filters
+      component.moreFiltersValues.set({
+        ...component.moreFiltersValues(),
+        statuses: new Set([500]),
+        mcpMethod: 'tools/call',
+        entrypoints: ['http-proxy'],
+      });
+      fixture.detectChanges();
+
+      component.resetAllFilters();
+
+      expect(component.form.value.apis).toBeNull();
+      expect(component.moreFiltersValues().statuses.size).toBe(0);
+      expect(component.moreFiltersValues().mcpMethod).toBeNull();
+      expect(component.moreFiltersValues().entrypoints).toBeNull();
+    });
+  });
 });

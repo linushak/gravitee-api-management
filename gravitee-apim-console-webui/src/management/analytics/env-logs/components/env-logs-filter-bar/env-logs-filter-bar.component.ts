@@ -29,7 +29,12 @@ import { isEqual } from 'lodash';
 
 import { EnvLogsMoreFiltersComponent } from './components/env-logs-more-filters/env-logs-more-filters.component';
 
-import { DEFAULT_MORE_FILTERS, ENV_LOGS_DEFAULT_PERIOD, EnvLogsMoreFiltersForm } from '../../models/env-logs-more-filters.model';
+import {
+  createDefaultMoreFilters,
+  DEFAULT_MORE_FILTERS,
+  ENV_LOGS_DEFAULT_PERIOD,
+  EnvLogsMoreFiltersForm,
+} from '../../models/env-logs-more-filters.model';
 
 export const ENV_LOGS_PERIODS = [
   ENV_LOGS_DEFAULT_PERIOD,
@@ -217,6 +222,6 @@ export class EnvLogsFilterBarComponent {
       apis: null,
       applications: null,
     });
-    this.moreFiltersValues.set(DEFAULT_MORE_FILTERS);
+    this.moreFiltersValues.set(createDefaultMoreFilters());
   }
 }

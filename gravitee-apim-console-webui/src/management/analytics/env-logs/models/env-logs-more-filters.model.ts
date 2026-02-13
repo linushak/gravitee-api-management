@@ -19,7 +19,6 @@ import { Moment } from 'moment';
 export const ENV_LOGS_DEFAULT_PERIOD = { label: 'None', value: '0' };
 
 export interface EnvLogsMoreFiltersForm {
-  period?: { label: string; value: string };
   from?: Moment | null;
   to?: Moment | null;
   statuses: Set<number>;
@@ -33,8 +32,7 @@ export interface EnvLogsMoreFiltersForm {
   responseTime?: number | null;
 }
 
-export const DEFAULT_MORE_FILTERS: EnvLogsMoreFiltersForm = {
-  period: ENV_LOGS_DEFAULT_PERIOD,
+export const createDefaultMoreFilters = (): EnvLogsMoreFiltersForm => ({
   from: null,
   to: null,
   statuses: new Set(),
@@ -46,4 +44,6 @@ export const DEFAULT_MORE_FILTERS: EnvLogsMoreFiltersForm = {
   requestId: null,
   uri: null,
   responseTime: null,
-};
+});
+
+export const DEFAULT_MORE_FILTERS: EnvLogsMoreFiltersForm = createDefaultMoreFilters();

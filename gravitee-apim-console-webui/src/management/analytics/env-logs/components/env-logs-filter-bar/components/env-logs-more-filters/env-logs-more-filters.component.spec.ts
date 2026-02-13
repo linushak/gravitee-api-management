@@ -21,7 +21,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { EnvLogsMoreFiltersComponent } from './env-logs-more-filters.component';
 import { EnvLogsMoreFiltersHarness } from './env-logs-more-filters.harness';
 
-import { DEFAULT_MORE_FILTERS, ENV_LOGS_DEFAULT_PERIOD } from '../../../../models/env-logs-more-filters.model';
+import { DEFAULT_MORE_FILTERS } from '../../../../models/env-logs-more-filters.model';
 
 describe('EnvLogsMoreFiltersComponent', () => {
   let fixture: ComponentFixture<EnvLogsMoreFiltersComponent>;
@@ -49,9 +49,9 @@ describe('EnvLogsMoreFiltersComponent', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should display period select when panel is open', async () => {
-    const periodSelect = await harness.getPeriod();
-    expect(periodSelect).toBeTruthy();
+  it('should display from date input when panel is open', async () => {
+    const fromInput = fixture.nativeElement.querySelector('[data-testid="more-filters-from"]');
+    expect(fromInput).toBeTruthy();
   });
 
   it('should display status input when panel is open', async () => {
@@ -66,7 +66,7 @@ describe('EnvLogsMoreFiltersComponent', () => {
 
     await harness.clickApply();
 
-    expect(applySpy).toHaveBeenCalledWith(expect.objectContaining({ period: ENV_LOGS_DEFAULT_PERIOD, from: null, to: null }));
+    expect(applySpy).toHaveBeenCalledWith(expect.objectContaining({ from: null, to: null }));
     expect(closeSpy).toHaveBeenCalled();
   });
 
@@ -76,7 +76,7 @@ describe('EnvLogsMoreFiltersComponent', () => {
 
     await harness.clickClearAll();
 
-    expect(applySpy).toHaveBeenCalledWith(expect.objectContaining({ period: ENV_LOGS_DEFAULT_PERIOD, from: null, to: null }));
+    expect(applySpy).toHaveBeenCalledWith(expect.objectContaining({ from: null, to: null }));
   });
 
   it('should emit close event when clicking the close button', async () => {
@@ -143,5 +143,70 @@ describe('EnvLogsMoreFiltersComponent', () => {
     await harness.clickApply();
 
     expect(applySpy).toHaveBeenCalledWith(expect.objectContaining({ plans: ['plan-2'] }));
+  });
+
+  it('should include MCP method in apply emission', async () => {
+    const applySpy = jest.fn();
+    fixture.componentInstance.applyMoreFilters.subscribe(applySpy);
+
+    const mcpInput = (await harness.getMcpMethod())!;
+    expect(mcpInput).toBeTruthy();
+    await mcpInput.setValue('tools/list');
+
+    await harness.clickApply();
+
+    expect(applySpy).toHaveBeenCalledWith(expect.objectContaining({ mcpMethod: 'tools/list' }));
+  });
+
+  it('should include Transaction ID in apply emission', async () => {
+    const applySpy = jest.fn();
+    fixture.componentInstance.applyMoreFilters.subscribe(applySpy);
+
+    const txInput = (await harness.getTransactionId())!;
+    expect(txInput).toBeTruthy();
+    await txInput.setValue('tx-abc-123');
+
+    await harness.clickApply();
+
+    expect(applySpy).toHaveBeenCalledWith(expect.objectContaining({ transactionId: 'tx-abc-123' }));
+  });
+
+  it('should include Request ID in apply emission', async () => {
+    const applySpy = jest.fn();
+    fixture.componentInstance.applyMoreFilters.subscribe(applySpy);
+
+    const reqInput = (await harness.getRequestId())!;
+    expect(reqInput).toBeTruthy();
+    await reqInput.setValue('req-xyz-456');
+
+    await harness.clickApply();
+
+    expect(applySpy).toHaveBeenCalledWith(expect.objectContaining({ requestId: 'req-xyz-456' }));
+  });
+
+  it('should include URI in apply emission', async () => {
+    const applySpy = jest.fn();
+    fixture.componentInstance.applyMoreFilters.subscribe(applySpy);
+
+    const uriInput = (await harness.getUri())!;
+    expect(uriInput).toBeTruthy();
+    await uriInput.setValue('/api/v1/users');
+
+    await harness.clickApply();
+
+    expect(applySpy).toHaveBeenCalledWith(expect.objectContaining({ uri: '/api/v1/users' }));
+  });
+
+  it('should include response time in apply emission', async () => {
+    const applySpy = jest.fn();
+    fixture.componentInstance.applyMoreFilters.subscribe(applySpy);
+
+    const rtInput = (await harness.getResponseTime())!;
+    expect(rtInput).toBeTruthy();
+    await rtInput.setValue('500');
+
+    await harness.clickApply();
+
+    expect(applySpy).toHaveBeenCalledWith(expect.objectContaining({ responseTime: 500 }));
   });
 });
