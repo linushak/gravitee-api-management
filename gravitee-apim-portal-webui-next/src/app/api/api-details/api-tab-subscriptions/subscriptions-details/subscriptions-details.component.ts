@@ -120,6 +120,22 @@ export class SubscriptionsDetailsComponent implements OnInit {
     this.subscriptionDetails$ = this.loadDetails();
   }
 
+  closeSubscription() {
+    this.isLoadingStatus = true;
+    this.subscriptionService
+      .close(this.subscriptionId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: _ => {
+          this._subscriptionDetails.next(true);
+        },
+        error: err => {
+          this.isLoadingStatus = false;
+          console.error(err);
+        },
+      });
+  }
+
   resumeConsumerStatus() {
     this.isLoadingStatus = true;
     this.subscriptionService

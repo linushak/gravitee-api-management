@@ -35,7 +35,8 @@
         [createdAt]="detailsVM.result.createdAt"
         [updatedAt]="detailsVM.result.updatedAt"
         [isLoadingStatus]="isLoadingStatus"
-        (resumeConsumerStatus)="resumeConsumerStatus()" />
+        (resumeConsumerStatus)="resumeConsumerStatus()"
+        (closeSubscription)="closeSubscription()" />
       <app-api-access
         [planSecurity]="detailsVM.result.planSecurity"
         [subscription]="detailsVM.result.subscription"

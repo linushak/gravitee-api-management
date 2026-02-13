@@ -307,6 +307,34 @@ describe('SubscriptionsDetailsComponent', () => {
     });
   });
 
+  describe('close-subscription-button click', () => {
+    beforeEach(() => {
+      expectSubscriptionWithKeys(fakeSubscription({ status: 'ACCEPTED' }));
+      expectGetApiPermissions();
+      expectPlansList(fakePlansResponse());
+      expectApplicationsList(fakeApplication());
+      expectGetApi(fakeApi({ id: API_ID }));
+    });
+
+    afterEach(() => {
+      const url = `${TESTING_BASE_URL}/subscriptions/testSubscriptionId/_close`;
+      httpTestingController.expectOne(url).flush(null);
+
+      // After close, list is refreshed
+      expectSubscriptionWithKeys(fakeSubscription({ status: 'CLOSED' }));
+      expectGetApiPermissions();
+      expectPlansList(fakePlansResponse());
+      expectApplicationsList(fakeApplication());
+      expectGetApi(fakeApi({ id: API_ID }));
+    });
+
+    it('should call correct endpoints', async () => {
+      const button = await harnessLoader.getHarnessOrNull(MatButtonHarness.with({ selector: '.close-subscription-button' }));
+      expect(button).not.toBeNull();
+      await button?.click();
+    });
+  });
+
   describe('consumer status stopped', () => {
     beforeEach(() => {
       expectSubscriptionWithKeys(fakeSubscription({ consumerStatus: SubscriptionConsumerStatusEnum.STOPPED }));
