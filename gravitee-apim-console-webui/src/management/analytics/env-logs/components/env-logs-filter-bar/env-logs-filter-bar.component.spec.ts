@@ -22,8 +22,9 @@ import { MatSelectHarness } from '@angular/material/select/testing';
 import { MatChipHarness, MatChipSetHarness } from '@angular/material/chips/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
 
-import { EnvLogsFilterBarComponent, ENV_LOGS_DEFAULT_PERIOD } from './env-logs-filter-bar.component';
+import { EnvLogsFilterBarComponent } from './env-logs-filter-bar.component';
 
+import { ENV_LOGS_DEFAULT_PERIOD } from '../../models/env-logs-more-filters.model';
 import { GioTestingModule } from '../../../../../shared/testing';
 
 describe('EnvLogsFilterBarComponent', () => {
@@ -43,13 +44,17 @@ describe('EnvLogsFilterBarComponent', () => {
     fixture.detectChanges();
   });
 
+  afterEach(() => {
+    fixture.destroy();
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });
 
   it('should display all filter dropdowns', async () => {
     const selects = await loader.getAllHarnesses(MatSelectHarness);
-    expect(selects.length).toBe(4); // Period, Entrypoints, HTTP methods, Plan
+    expect(selects.length).toBe(3); // Period, API, Application
   });
 
   it('should display refresh button', async () => {
@@ -63,11 +68,22 @@ describe('EnvLogsFilterBarComponent', () => {
   });
 
   describe('filter selection', () => {
-    it('should display a chip when a method is selected', async () => {
-      const methodsSelect = await loader.getHarness(MatSelectHarness.with({ ancestor: '[data-testid="methods-select"]' }));
-      await methodsSelect.open();
-      const [getOption] = await methodsSelect.getOptions({ text: 'GET' });
-      await getOption.click();
+    it('should display a chip when an API is selected', async () => {
+      const apisSelect = await loader.getHarness(MatSelectHarness.with({ ancestor: '[data-testid="apis-select"]' }));
+      await apisSelect.open();
+      const [apiOption] = await apisSelect.getOptions({ text: 'Weather API' });
+      await apiOption.click();
+
+      const chipSet = await loader.getHarness(MatChipSetHarness);
+      const chips = await chipSet.getChips();
+      expect(chips.length).toBe(1);
+    });
+
+    it('should display a chip when an Application is selected', async () => {
+      const appsSelect = await loader.getHarness(MatSelectHarness.with({ ancestor: '[data-testid="applications-select"]' }));
+      await appsSelect.open();
+      const [appOption] = await appsSelect.getOptions({ text: 'Mobile App' });
+      await appOption.click();
 
       const chipSet = await loader.getHarness(MatChipSetHarness);
       const chips = await chipSet.getChips();
@@ -82,11 +98,11 @@ describe('EnvLogsFilterBarComponent', () => {
 
   describe('chip removal', () => {
     it('should remove a chip when the remove icon is clicked', async () => {
-      // Select a method first
-      const methodsSelect = await loader.getHarness(MatSelectHarness.with({ ancestor: '[data-testid="methods-select"]' }));
-      await methodsSelect.open();
-      const [getOption] = await methodsSelect.getOptions({ text: 'GET' });
-      await getOption.click();
+      // Select an API first
+      const apisSelect = await loader.getHarness(MatSelectHarness.with({ ancestor: '[data-testid="apis-select"]' }));
+      await apisSelect.open();
+      const [apiOption] = await apisSelect.getOptions({ text: 'Weather API' });
+      await apiOption.click();
 
       // Verify chip exists
       const chipSet = await loader.getHarness(MatChipSetHarness);
@@ -105,11 +121,11 @@ describe('EnvLogsFilterBarComponent', () => {
 
   describe('resetAllFilters', () => {
     it('should clear all filters when reset is clicked', async () => {
-      // Select a method first
-      const methodsSelect = await loader.getHarness(MatSelectHarness.with({ ancestor: '[data-testid="methods-select"]' }));
-      await methodsSelect.open();
-      const [getOption] = await methodsSelect.getOptions({ text: 'GET' });
-      await getOption.click();
+      // Select an API first
+      const apisSelect = await loader.getHarness(MatSelectHarness.with({ ancestor: '[data-testid="apis-select"]' }));
+      await apisSelect.open();
+      const [apiOption] = await apisSelect.getOptions({ text: 'Weather API' });
+      await apiOption.click();
 
       // Click reset
       const resetButton = await loader.getHarness(MatButtonHarness.with({ selector: '[data-testid="reset-filters-button"]' }));

@@ -27,14 +27,13 @@ $typography: map.get(gio.$mat-theme, typography);
     gap: 16px;
   }
 
-  &__period,
-  &__entrypoints,
-  &__plans {
+  &__period {
     width: 132px;
   }
 
-  &__methods {
-    min-width: 150px;
+  &__apis,
+  &__applications {
+    width: 160px;
   }
 
   &__buttons {
