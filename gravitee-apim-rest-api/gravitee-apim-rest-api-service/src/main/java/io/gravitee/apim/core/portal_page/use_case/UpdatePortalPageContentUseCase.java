@@ -16,8 +16,8 @@
 package io.gravitee.apim.core.portal_page.use_case;
 
 import io.gravitee.apim.core.UseCase;
+import io.gravitee.apim.core.gravitee_markdown.GraviteeMarkdownValidator;
 import io.gravitee.apim.core.portal_page.crud_service.PortalPageContentCrudService;
-import io.gravitee.apim.core.portal_page.domain_service.PortalPageContentValidatorService;
 import io.gravitee.apim.core.portal_page.exception.PageContentNotFoundException;
 import io.gravitee.apim.core.portal_page.model.PortalPageContent;
 import io.gravitee.apim.core.portal_page.model.PortalPageContentId;
@@ -31,7 +31,7 @@ import lombok.RequiredArgsConstructor;
 public class UpdatePortalPageContentUseCase {
 
     private final PortalPageContentQueryService portalPageContentQueryService;
-    private final PortalPageContentValidatorService portalPageContentValidatorService;
+    private final GraviteeMarkdownValidator gmdValidator;
     private final PortalPageContentCrudService portalPageContentCrudService;
 
     public Output execute(Input input) {
@@ -48,7 +48,7 @@ public class UpdatePortalPageContentUseCase {
             throw new PageContentNotFoundException(input.portalPageContentId());
         }
 
-        portalPageContentValidatorService.validateForUpdate(input.updatePortalPageContent());
+        gmdValidator.validateNotEmpty(() -> input.updatePortalPageContent().getContent());
 
         existingContent.update(input.updatePortalPageContent());
 
