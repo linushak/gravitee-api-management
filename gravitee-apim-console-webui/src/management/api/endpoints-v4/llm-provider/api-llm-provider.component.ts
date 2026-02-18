@@ -15,7 +15,7 @@
  */
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { catchError, map, switchMap, tap } from 'rxjs/operators';
-import { combineLatest, EMPTY } from 'rxjs';
+import { combineLatest, EMPTY, of } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { GioFormJsonSchemaComponent, GioJsonSchema } from '@gravitee/ui-particles-angular';
 import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
@@ -29,12 +29,14 @@ import { SnackBarService } from '../../../../services-ngx/snack-bar.service';
 import { isEndpointNameUniqueAndDoesNotMatchDefaultValue } from '../api-endpoint-v4-unique-name';
 import { GioPermissionService } from '../../../../shared/components/gio-permission/gio-permission.service';
 import { ApiServicePluginsV2Service } from '../../../../services-ngx/apiservice-plugins-v2.service';
-import { ApiHealthCheckV4FormComponent } from '../../component/health-check-v4-form/api-health-check-v4-form.component';
 import { EndpointGroupHealthCheckFormType } from '../endpoint-group/api-endpoint-group.component';
 
 interface EndpointForm {
   name: FormControl<string>;
   configuration: FormControl<any>;
+  healthCheckOverride: FormControl<boolean>;
+  healthCheckEnabled: FormControl<boolean>;
+  healthCheckConfiguration: FormControl<any>;
 }
 
 @Component({
@@ -44,6 +46,8 @@ interface EndpointForm {
   standalone: false,
 })
 export class ApiLlmProviderComponent implements OnInit {
+  public static readonly LLM_HEALTH_CHECK = 'llm-health-check';
+
   private providerIndex: number | null = null;
   public provider: EndpointGroupV4 | null = null;
   public isEditMode = false;
@@ -109,7 +113,9 @@ export class ApiLlmProviderComponent implements OnInit {
           return combineLatest([
             this.connectorPluginsV2Service.getEndpointPluginSchema('llm-proxy'),
             this.connectorPluginsV2Service.getEndpointPluginSharedConfigurationSchema('llm-proxy'),
-            this.apiServicePluginsV2Service.getApiServicePluginSchema(ApiHealthCheckV4FormComponent.HTTP_HEALTH_CHECK),
+            this.apiServicePluginsV2Service.getApiServicePluginSchema(ApiLlmProviderComponent.LLM_HEALTH_CHECK).pipe(
+              catchError(() => of(null)),
+            ),
           ]);
         }),
         tap(([config, sharedConfig, healthCheckSchema]) => {
@@ -125,13 +131,46 @@ export class ApiLlmProviderComponent implements OnInit {
       .subscribe(() => (this.isLoading = false));
   }
 
-  public addEndpoint(): void {
+  public addEndpoint(name?: string, config?: any, hcOverride?: boolean, hcEnabled?: boolean, hcConfig?: any): void {
     const groupName = this.generalForm.get('name').value || 'Provider';
     const index = this.endpointsFormArray.length + 1;
     const endpointForm = new FormGroup<EndpointForm>({
-      name: new FormControl<string>(`${groupName} endpoint ${index}`, { nonNullable: true }),
-      configuration: new FormControl<any>({}, { nonNullable: true }),
+      name: new FormControl<string>(name ?? `${groupName} endpoint ${index}`, { nonNullable: true }),
+      configuration: new FormControl<any>(config ?? {}, { nonNullable: true }),
+      healthCheckOverride: new FormControl<boolean>(hcOverride ?? false, { nonNullable: true }),
+      healthCheckEnabled: new FormControl<boolean>(hcEnabled ?? false, { nonNullable: true }),
+      healthCheckConfiguration: new FormControl<any>(hcConfig ?? {}, { nonNullable: true }),
     });
+
+    if (!endpointForm.controls.healthCheckOverride.value) {
+      endpointForm.controls.healthCheckEnabled.disable({ emitEvent: false });
+      endpointForm.controls.healthCheckConfiguration.disable({ emitEvent: false });
+    }
+
+    endpointForm.controls.healthCheckOverride.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(override => {
+        if (override) {
+          endpointForm.controls.healthCheckEnabled.enable({ emitEvent: false });
+          if (endpointForm.controls.healthCheckEnabled.value) {
+            endpointForm.controls.healthCheckConfiguration.enable({ emitEvent: false });
+          }
+        } else {
+          endpointForm.controls.healthCheckEnabled.disable({ emitEvent: false });
+          endpointForm.controls.healthCheckConfiguration.disable({ emitEvent: false });
+        }
+      });
+
+    endpointForm.controls.healthCheckEnabled.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(enabled => {
+        if (enabled && endpointForm.controls.healthCheckOverride.value) {
+          endpointForm.controls.healthCheckConfiguration.enable({ emitEvent: false });
+        } else {
+          endpointForm.controls.healthCheckConfiguration.disable({ emitEvent: false });
+        }
+      });
+
     if (this.isReadOnly) {
       endpointForm.disable();
     }
@@ -149,12 +188,31 @@ export class ApiLlmProviderComponent implements OnInit {
     const loadBalancerType = this.generalForm.get('loadBalancerType').value;
     const sharedConfiguration = this.sharedConfigForm.value || {};
 
-    const endpoints: EndpointV4[] = this.endpointsFormArray.controls.map(ctrl => ({
-      ...EndpointV4Default.byTypeAndGroupName('llm-proxy', name),
-      name: ctrl.get('name').value.trim(),
-      configuration: ctrl.get('configuration').value || {},
-      sharedConfigurationOverride: sharedConfiguration,
-    }));
+    const endpoints: EndpointV4[] = this.endpointsFormArray.controls.map(ctrl => {
+      const epBase: EndpointV4 = {
+        ...EndpointV4Default.byTypeAndGroupName('llm-proxy', name),
+        name: ctrl.get('name').value.trim(),
+        configuration: ctrl.get('configuration').value || {},
+        sharedConfigurationOverride: sharedConfiguration,
+      };
+
+      const hcOverride = ctrl.controls.healthCheckOverride.value;
+      if (hcOverride) {
+        const hcEnabled = ctrl.controls.healthCheckEnabled.value;
+        epBase.services = {
+          healthCheck: hcEnabled
+            ? {
+                enabled: true,
+                type: ApiLlmProviderComponent.LLM_HEALTH_CHECK,
+                configuration: ctrl.getRawValue().healthCheckConfiguration || {},
+                overrideConfiguration: true,
+              }
+            : { enabled: false, overrideConfiguration: true },
+        };
+      }
+
+      return epBase;
+    });
 
     const isHealthCheckEnabled = this.healthCheckForm?.controls.enabled.value;
 
@@ -175,7 +233,7 @@ export class ApiLlmProviderComponent implements OnInit {
                   services: {
                     healthCheck: {
                       enabled: true,
-                      type: ApiHealthCheckV4FormComponent.HTTP_HEALTH_CHECK,
+                      type: ApiLlmProviderComponent.LLM_HEALTH_CHECK,
                       configuration: this.healthCheckForm.getRawValue().configuration,
                       overrideConfiguration: false,
                     },
@@ -241,11 +299,15 @@ export class ApiLlmProviderComponent implements OnInit {
       const endpoints = this.provider.endpoints || [];
       this.endpointsFormArray.clear();
       for (const ep of endpoints) {
-        const epForm = new FormGroup<EndpointForm>({
-          name: new FormControl<string>(ep.name || '', { nonNullable: true }),
-          configuration: new FormControl<any>(ep.configuration || {}, { nonNullable: true }),
-        });
-        this.endpointsFormArray.push(epForm);
+        const epHc = ep.services?.healthCheck;
+        const hasOverride = epHc?.overrideConfiguration === true;
+        this.addEndpoint(
+          ep.name || '',
+          ep.configuration || {},
+          hasOverride,
+          hasOverride ? (epHc?.enabled ?? false) : false,
+          hasOverride ? (epHc?.configuration ?? {}) : {},
+        );
       }
     }
 

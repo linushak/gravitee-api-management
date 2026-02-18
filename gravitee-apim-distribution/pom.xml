@@ -1545,6 +1545,19 @@
                     </exclusions>
                 </dependency>
                 <dependency>
+                    <groupId>com.graviteesource.apiservice</groupId>
+                    <artifactId>gravitee-apiservice-llm-healthcheck</artifactId>
+                    <version>${gravitee-reactor-llm-proxy.version}</version>
+                    <type>zip</type>
+                    <scope>runtime</scope>
+                    <exclusions>
+                        <exclusion>
+                            <groupId>*</groupId>
+                            <artifactId>*</artifactId>
+                        </exclusion>
+                    </exclusions>
+                </dependency>
+                <dependency>
                     <groupId>com.graviteesource.endpoint</groupId>
                     <artifactId>gravitee-endpoint-a2a-proxy</artifactId>
                     <version>${gravitee-reactor-a2a-proxy.version}</version>

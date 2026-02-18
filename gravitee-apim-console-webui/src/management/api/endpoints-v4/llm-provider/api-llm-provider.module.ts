@@ -29,11 +29,12 @@ import { RouterModule } from '@angular/router';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatExpansionModule } from '@angular/material/expansion';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatDividerModule } from '@angular/material/divider';
 
 import { ApiLlmProviderComponent } from './api-llm-provider.component';
 
 import { GioGoBackButtonModule } from '../../../../shared/components/gio-go-back-button/gio-go-back-button.module';
-import { ApiHealthCheckV4FormModule } from '../../component/health-check-v4-form/api-health-check-v4-form.module';
 import { GioPermissionModule } from '../../../../shared/components/gio-permission/gio-permission.module';
 
 @NgModule({
@@ -58,7 +59,8 @@ import { GioPermissionModule } from '../../../../shared/components/gio-permissio
     GioFormJsonSchemaModule,
     GioGoBackButtonModule,
     GioPermissionModule,
-    ApiHealthCheckV4FormModule,
+    MatSlideToggleModule,
+    MatDividerModule,
   ],
 })
 export class ApiLlmProviderModule {}
