@@ -55,6 +55,7 @@ export class ApiEndpointGroupComponent implements OnInit, OnDestroy {
   public healthCheckSchema: unknown;
   public isHttpProxyApi: boolean;
   public isNativeKafkaApi: boolean;
+  public supportsHealthCheck: boolean;
 
   public initialGroupFormValue: any;
   public endpointGroup: EndpointGroupV4;
@@ -115,6 +116,7 @@ export class ApiEndpointGroupComponent implements OnInit, OnDestroy {
     this.initialApi = this.api;
 
     this.endpointGroup = this.api.endpointGroups[this.activatedRoute.snapshot.params.groupIndex];
+    this.supportsHealthCheck = this.isHttpProxyApi || this.endpointGroup?.type === 'llm-proxy';
 
     if (!this.endpointGroup) {
       this.snackBarService.error(`Endpoint group at index [ ${this.activatedRoute.snapshot.params.groupIndex} ] does not exist.`);
@@ -159,7 +161,7 @@ export class ApiEndpointGroupComponent implements OnInit, OnDestroy {
       }),
     });
 
-    if (this.isHttpProxyApi) {
+    if (this.supportsHealthCheck) {
       this.apiServicePluginsV2Service
         .getApiServicePluginSchema(ApiHealthCheckV4FormComponent.HTTP_HEALTH_CHECK)
         .pipe(
@@ -206,7 +208,7 @@ export class ApiEndpointGroupComponent implements OnInit, OnDestroy {
       },
       sharedConfiguration: this.configurationForm.getRawValue().groupConfiguration,
     };
-    if (this.isHttpProxyApi) {
+    if (this.supportsHealthCheck) {
       const isHealthCheckEnabled = this.healthCheckForm.controls.enabled.value;
       updatedEndpointGroups[this.activatedRoute.snapshot.params.groupIndex].services = {
         ...this.endpointGroup.services,

@@ -30,7 +30,8 @@ public enum LoadBalancerType {
     ROUND_ROBIN("round-robin"),
     RANDOM("random"),
     WEIGHTED_ROUND_ROBIN("weighted-round-robin"),
-    WEIGHTED_RANDOM("weighted-random");
+    WEIGHTED_RANDOM("weighted-random"),
+    PRIORITY("priority");
 
     @JsonValue
     private final String label;

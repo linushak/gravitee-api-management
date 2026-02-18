@@ -198,7 +198,18 @@ public class DefaultEndpointManager extends AbstractService<EndpointManager> imp
 
         log.info("Start endpoint [{}] for group [{}]", endpoint.getName(), groupName);
         if (isTenantApplicable(tenant.orElse(null), endpoint)) {
-            createAndStartEndpoint(group, endpoint);
+            // Determine definition order from the group's endpoint list
+            int definitionOrder = 0;
+            if (group != null) {
+                List<Endpoint> groupEndpoints = group.getDefinition().getEndpoints();
+                for (int i = 0; i < groupEndpoints.size(); i++) {
+                    if (groupEndpoints.get(i).getName().equals(endpoint.getName())) {
+                        definitionOrder = i;
+                        break;
+                    }
+                }
+            }
+            createAndStartEndpoint(group, endpoint, definitionOrder);
         }
     }
 
@@ -224,16 +235,22 @@ public class DefaultEndpointManager extends AbstractService<EndpointManager> imp
         final ManagedEndpointGroup managedEndpointGroup = new DefaultManagedEndpointGroup(endpointGroup);
         groupsByName.put(endpointGroup.getName(), managedEndpointGroup);
 
-        for (Endpoint endpoint : endpointGroup.getEndpoints()) {
+        final List<Endpoint> endpoints = endpointGroup.getEndpoints();
+        for (int i = 0; i < endpoints.size(); i++) {
+            final Endpoint endpoint = endpoints.get(i);
             if (isTenantApplicable(tenant.orElse(null), endpoint)) {
-                createAndStartEndpoint(managedEndpointGroup, endpoint);
+                createAndStartEndpoint(managedEndpointGroup, endpoint, i);
             }
         }
 
         return managedEndpointGroup;
     }
 
-    private void createAndStartEndpoint(final ManagedEndpointGroup managedEndpointGroup, final Endpoint endpoint) {
+    private void createAndStartEndpoint(
+        final ManagedEndpointGroup managedEndpointGroup,
+        final Endpoint endpoint,
+        final int definitionOrder
+    ) {
         try {
             final String configuration = getEndpointConfiguration(endpoint);
             final String sharedConfiguration = getSharedConfiguration(managedEndpointGroup.getDefinition(), endpoint);
@@ -263,7 +280,7 @@ public class DefaultEndpointManager extends AbstractService<EndpointManager> imp
 
             connector.start();
 
-            final ManagedEndpoint managedEndpoint = new DefaultManagedEndpoint(endpoint, managedEndpointGroup, connector);
+            final ManagedEndpoint managedEndpoint = new DefaultManagedEndpoint(endpoint, managedEndpointGroup, connector, definitionOrder);
             managedEndpointGroup.addManagedEndpoint(managedEndpoint);
             endpointsByName.put(endpoint.getName(), managedEndpoint);
             endpointVariables.put(endpoint.getName(), endpoint.getName() + ":");

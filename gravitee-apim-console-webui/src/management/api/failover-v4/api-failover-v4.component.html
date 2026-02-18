@@ -123,6 +123,19 @@
       </div>
 
       <div class="failover-card__control">
+        <div class="failover-card__control__label">Failover on HTTP status codes</div>
+        <p class="failover-card__control__hint">
+          Comma-separated list of HTTP status codes that should trigger a failover retry to the next endpoint.
+          Useful for LLM proxy scenarios where rate limiting (429) or server errors (500, 502, 503, 504)
+          should cause the gateway to try the next available endpoint.
+        </p>
+        <mat-form-field class="failover-card__control__form-field">
+          <mat-label>Status codes (e.g. 429, 500, 502, 503, 504)</mat-label>
+          <input matInput formControlName="failoverOnStatusCodes" type="text" placeholder="429, 500, 502, 503, 504" />
+        </mat-form-field>
+      </div>
+
+      <div class="failover-card__control">
         <gio-form-slide-toggle class="failover-card__enable-toggle">
           <gio-form-label>Per subscription</gio-form-label>
           If true, a circuit breaker breaker will be dedicated for each subscriber, else, one and only circuit breaker will be used for the

@@ -135,6 +135,10 @@ export class ApiEndpointGroupsLlmComponent {
         return 'OpenAI Compatible';
       case 'OPEN_AI':
         return 'OpenAI';
+      case 'VERTEX_AI':
+        return 'Vertex AI (Gemini)';
+      case 'ANTHROPIC':
+        return 'Anthropic';
       default:
         return providerType.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
     }

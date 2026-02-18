@@ -39,6 +39,7 @@ export type FailoverForm = {
   openStateDuration: FormControl<number>;
   maxFailures: FormControl<number>;
   perSubscription: FormControl<boolean>;
+  failoverOnStatusCodes: FormControl<string>;
 };
 
 @Component({
@@ -51,7 +52,7 @@ export class ApiFailoverV4Component implements OnInit, OnDestroy {
   private unsubscribe$: Subject<boolean> = new Subject<boolean>();
 
   public failoverForm: FormGroup<FailoverForm>;
-  public initialFailoverFormValue: Failover;
+  public initialFailoverFormValue: ReturnType<FormGroup<FailoverForm>['getRawValue']>;
   public hasKafkaEndpointsGroup = false;
 
   constructor(
@@ -112,12 +113,19 @@ export class ApiFailoverV4Component implements OnInit, OnDestroy {
         },
         [Validators.required],
       ],
+      failoverOnStatusCodes: [
+        {
+          value: failover?.failoverOnStatusCodes ? failover.failoverOnStatusCodes.join(', ') : '',
+          disabled: isFailoverReadOnly,
+        },
+        [],
+      ],
     });
     this.initialFailoverFormValue = this.failoverForm.getRawValue();
   }
 
   private setupDisablingFields() {
-    const controlKeys = ['maxRetries', 'slowCallDuration', 'openStateDuration', 'maxFailures', 'perSubscription'];
+    const controlKeys = ['maxRetries', 'slowCallDuration', 'openStateDuration', 'maxFailures', 'perSubscription', 'failoverOnStatusCodes'];
     this.failoverForm
       .get('enabled')
       .valueChanges.pipe(takeUntil(this.unsubscribe$))
@@ -128,8 +136,21 @@ export class ApiFailoverV4Component implements OnInit, OnDestroy {
       });
   }
 
+  private parseStatusCodes(input: string): number[] | undefined {
+    if (!input || input.trim() === '') {
+      return undefined;
+    }
+    return input
+      .split(',')
+      .map(s => s.trim())
+      .filter(s => s !== '')
+      .map(s => parseInt(s, 10))
+      .filter(n => !isNaN(n));
+  }
+
   onSubmit() {
-    const { enabled, maxRetries, slowCallDuration, openStateDuration, maxFailures, perSubscription } = this.failoverForm.getRawValue();
+    const { enabled, maxRetries, slowCallDuration, openStateDuration, maxFailures, perSubscription, failoverOnStatusCodes } =
+      this.failoverForm.getRawValue();
     let confirmUpdate$: Observable<boolean>;
     if (enabled && !perSubscription) {
       confirmUpdate$ = this.matDialog
@@ -167,6 +188,7 @@ export class ApiFailoverV4Component implements OnInit, OnDestroy {
               openStateDuration,
               maxFailures,
               perSubscription,
+              failoverOnStatusCodes: this.parseStatusCodes(failoverOnStatusCodes),
             },
           }),
         ),

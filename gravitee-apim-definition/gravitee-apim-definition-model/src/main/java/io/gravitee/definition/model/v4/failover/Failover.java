@@ -17,6 +17,7 @@ package io.gravitee.definition.model.v4.failover;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.io.Serializable;
+import java.util.Set;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -34,6 +35,7 @@ public class Failover implements Serializable {
     public static final long DEFAULT_OPEN_STATE_DURATION_MILLIS = 10_000L;
     public static final int DEFAULT_MAX_FAILURES = 5;
     public static final boolean DEFAULT_PER_SUBSCRIPTION = true;
+    public static final Set<Integer> DEFAULT_FAILOVER_ON_STATUS_CODES = Set.of(429, 500, 502, 503, 504);
 
     @Builder.Default
     private boolean enabled = false;
@@ -52,4 +54,17 @@ public class Failover implements Serializable {
 
     @Builder.Default
     private boolean perSubscription = DEFAULT_PER_SUBSCRIPTION;
+
+    /**
+     * Set of HTTP status codes that should trigger a failover retry.
+     * When the endpoint returns one of these status codes, the request is retried
+     * on the next available endpoint. This is particularly useful for LLM proxy
+     * scenarios where 429 (rate limited) or 5xx errors should trigger failover
+     * to the next priority endpoint.
+     * <p>
+     * If null or empty, failover is only triggered by timeouts and connection errors
+     * (legacy behavior).
+     */
+    @Builder.Default
+    private Set<Integer> failoverOnStatusCodes = null;
 }

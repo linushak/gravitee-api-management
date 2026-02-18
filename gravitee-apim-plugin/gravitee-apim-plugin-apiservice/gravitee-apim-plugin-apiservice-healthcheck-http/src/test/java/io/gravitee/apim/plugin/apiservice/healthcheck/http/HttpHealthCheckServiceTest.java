@@ -15,8 +15,11 @@
  */
 package io.gravitee.apim.plugin.apiservice.healthcheck.http;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.ok;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static io.gravitee.apim.plugin.apiservice.healthcheck.http.HttpHealthCheckService.HTTP_HEALTH_CHECK_TYPE;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -43,6 +46,7 @@ import io.gravitee.gateway.reactive.api.context.ExecutionContext;
 import io.gravitee.gateway.reactive.api.helper.PluginConfigurationHelper;
 import io.gravitee.gateway.reactive.core.v4.endpoint.DefaultManagedEndpoint;
 import io.gravitee.gateway.reactive.core.v4.endpoint.EndpointManager;
+import io.gravitee.gateway.reactive.core.v4.endpoint.HealthCheckAuthProvider;
 import io.gravitee.gateway.reactive.core.v4.endpoint.ManagedEndpointGroup;
 import io.gravitee.gateway.reactive.handlers.api.v4.Api;
 import io.gravitee.gateway.report.ReporterService;
@@ -55,6 +59,7 @@ import io.vertx.rxjava3.core.Vertx;
 import java.net.SocketException;
 import java.net.UnknownHostException;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -559,6 +564,105 @@ public class HttpHealthCheckServiceTest {
                         !reportable.isSuccess()
                 )
             );
+        }
+
+        @Test
+        public void should_apply_connector_auth_headers_to_health_check_request() throws Exception {
+            when(deploymentContext.getComponent(Api.class)).thenReturn(api);
+            when(deploymentContext.getComponent(Node.class)).thenReturn(node);
+            when(deploymentContext.getComponent(ReporterService.class)).thenReturn(reporterService);
+            when(deploymentContext.getComponent(AlertEventProducer.class)).thenReturn(alertEventProducer);
+            when(deploymentContext.getComponent(Vertx.class)).thenReturn(Vertx.vertx());
+            when(deploymentContext.getComponent(Configuration.class)).thenReturn(configuration);
+
+            wiremock.stubFor(get("/health").willReturn(ok()));
+
+            hcConfig.setTarget("http://localhost:" + wiremock.getPort() + "/health");
+            hcConfig.setSchedule("* * * * * *");
+            hcConfig.setAssertion("{#response.status == 200}");
+            hcConfig.setMethod(HttpMethod.GET);
+            hcConfig.setSuccessThreshold(2);
+
+            when(pluginConfigurationHelper.readConfiguration(any(), any())).thenReturn(hcConfig);
+
+            final var services = new EndpointServices();
+            when(endpoint.getServices()).thenReturn(services);
+            when(endpoint.getType()).thenReturn(ENDPOINT_TYPE);
+            when(endpoint.getName()).thenReturn(ENDPOINT_NAME);
+
+            var authConnector = new AuthenticatedConnector();
+            final var managedEndpoint = new DefaultManagedEndpoint(endpoint, managedEndpointGroup, authConnector);
+            when(endpointManager.all()).thenReturn(List.of(managedEndpoint));
+
+            final Service healthCheck = new Service();
+            healthCheck.setEnabled(true);
+            healthCheck.setOverrideConfiguration(true);
+            healthCheck.setType(HTTP_HEALTH_CHECK_TYPE);
+            services.setHealthCheck(healthCheck);
+
+            when(managedEndpointGroup.getDefinition()).thenReturn(new EndpointGroup());
+            CountDownLatch countDownLatch = new CountDownLatch(hcConfig.getSuccessThreshold());
+
+            doAnswer(invoker -> {
+                countDownLatch.countDown();
+                return null;
+            })
+                .when(reporterService)
+                .report(any());
+
+            final var cut = new HttpHealthCheckService(api, deploymentContext, gatewayConfig);
+            cut.start();
+
+            countDownLatch.await();
+            cut.stop();
+
+            wiremock.verify(getRequestedFor(urlEqualTo("/health")).withHeader("Authorization", equalTo("Bearer test-token")));
+        }
+
+        /**
+         * Stub connector that implements HealthCheckAuthProvider.
+         */
+        private static class AuthenticatedConnector implements BaseEndpointConnector<ExecutionContext>, HealthCheckAuthProvider {
+
+            @Override
+            public Map<String, String> getHealthCheckAuthHeaders() {
+                return Map.of("Authorization", "Bearer test-token");
+            }
+
+            @Override
+            public Completable connect(ExecutionContext ctx) {
+                return Completable.complete();
+            }
+
+            @Override
+            public String id() {
+                return "test-auth";
+            }
+
+            @Override
+            public io.gravitee.gateway.reactive.api.ApiType supportedApi() {
+                return null;
+            }
+
+            @Override
+            public java.util.Set<io.gravitee.gateway.reactive.api.ConnectorMode> supportedModes() {
+                return java.util.Set.of();
+            }
+
+            @Override
+            public io.gravitee.common.component.Lifecycle.State lifecycleState() {
+                return null;
+            }
+
+            @Override
+            public AuthenticatedConnector start() {
+                return this;
+            }
+
+            @Override
+            public AuthenticatedConnector stop() {
+                return this;
+            }
         }
     }
 }

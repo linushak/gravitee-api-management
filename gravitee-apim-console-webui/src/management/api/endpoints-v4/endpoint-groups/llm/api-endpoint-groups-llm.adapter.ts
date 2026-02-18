@@ -18,10 +18,12 @@ import { ApiV4 } from '../../../../../entities/management-api-v2';
 export type Provider = {
   name: string;
   providerConfiguration: ProviderConfiguration;
+  endpointCount: number;
+  loadBalancerType?: string;
 };
 
 export type ProviderConfiguration = {
-  provider: 'OPEN_AI_COMPATIBLE' | 'OPEN_AI';
+  provider: 'OPEN_AI_COMPATIBLE' | 'OPEN_AI' | 'VERTEX_AI' | 'ANTHROPIC';
   models: Model[];
 };
 
@@ -44,6 +46,8 @@ export const toProviders = (api: ApiV4): Provider[] => {
       return {
         name: endpointGroup.name,
         providerConfiguration: endpoint.configuration as ProviderConfiguration,
+        endpointCount: endpointGroup.endpoints.length,
+        loadBalancerType: endpointGroup.loadBalancer?.type,
       };
     });
 };

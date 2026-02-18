@@ -29,12 +29,18 @@ public class DefaultManagedEndpoint implements ManagedEndpoint {
     private final Endpoint definition;
     private final ManagedEndpointGroup group;
     private final BaseEndpointConnector connector;
+    private final int definitionOrder;
     private Status status;
 
     public DefaultManagedEndpoint(Endpoint definition, ManagedEndpointGroup group, BaseEndpointConnector connector) {
+        this(definition, group, connector, 0);
+    }
+
+    public DefaultManagedEndpoint(Endpoint definition, ManagedEndpointGroup group, BaseEndpointConnector connector, int definitionOrder) {
         this.definition = definition;
         this.group = group;
         this.connector = connector;
+        this.definitionOrder = definitionOrder;
         this.status = Status.UP;
     }
 
@@ -61,5 +67,10 @@ public class DefaultManagedEndpoint implements ManagedEndpoint {
     @Override
     public void setStatus(Status status) {
         this.status = status;
+    }
+
+    @Override
+    public int getDefinitionOrder() {
+        return definitionOrder;
     }
 }

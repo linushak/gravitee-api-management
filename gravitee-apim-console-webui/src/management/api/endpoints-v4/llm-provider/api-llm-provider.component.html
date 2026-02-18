@@ -27,42 +27,115 @@
     <div class="endpoint-card__header__group-name">
       <span class="mat-h3">LLM Proxy</span>
     </div>
-    @if (formGroup && providerSchema) {
-      <form [formGroup]="formGroup" (ngSubmit)="onSave()">
-        <mat-form-field appearance="outline" class="endpoint-card__form__field">
-          <input id="name" type="text" matInput formControlName="name" required="true" />
-          <mat-label>Name</mat-label>
-          @if (formGroup.controls.name.errors?.required) {
-            <mat-error>
-              {{ 'Provider name is required' }}
-            </mat-error>
-          }
-          @if (formGroup.controls.name.errors?.isUnique) {
-            <mat-error> This name is used by another provider or endpoint group. </mat-error>
-          }
-        </mat-form-field>
-        <div class="endpoint-card__form__field">
-          <gio-form-json-schema formControlName="configuration" [jsonSchema]="providerSchema?.config"></gio-form-json-schema>
-        </div>
-        @if (providerSchema?.sharedConfig) {
-          <div class="endpoint-card__form__field">
-            <gio-form-json-schema
-              formControlName="sharedConfigurationOverride"
-              [jsonSchema]="providerSchema?.sharedConfig"
-            ></gio-form-json-schema>
-          </div>
-        }
+    @if (providerSchema && generalForm) {
+      <mat-tab-group animationDuration="0ms">
+        <!-- General Tab -->
+        <mat-tab label="General">
+          <div class="tab-body-wrapper">
+            <mat-form-field appearance="outline" class="endpoint-card__form__field">
+              <mat-label>Provider Group Name</mat-label>
+              <input id="name" type="text" matInput [formControl]="generalForm.controls.name" required="true" />
+              @if (generalForm.controls.name.errors?.required) {
+                <mat-error>Provider name is required</mat-error>
+              }
+              @if (generalForm.controls.name.errors?.isUnique) {
+                <mat-error>This name is used by another provider or endpoint group.</mat-error>
+              }
+            </mat-form-field>
 
-        <button
-          mat-flat-button
-          aria-label="Validate my endpoints"
-          color="primary"
-          type="submit"
-          [disabled]="formGroup.invalid || (isEditMode && !formGroup.dirty) || isReadOnly"
-        >
-          Validate my endpoints
-        </button>
-      </form>
+            <mat-form-field appearance="outline" class="endpoint-card__form__field">
+              <mat-label>Load Balancer Strategy</mat-label>
+              <mat-select [formControl]="generalForm.controls.loadBalancerType">
+                @for (lbType of loadBalancerTypes; track lbType) {
+                  <mat-option [value]="lbType">{{ lbType }}</mat-option>
+                }
+              </mat-select>
+              <mat-hint *ngIf="generalForm.controls.loadBalancerType.value === 'PRIORITY'">
+                Requests are routed to the first healthy endpoint in definition order.
+              </mat-hint>
+            </mat-form-field>
+
+            @if (providerSchema?.sharedConfig) {
+              <h4>Shared Configuration</h4>
+              <div class="endpoint-card__form__field">
+                <gio-form-json-schema [formControl]="sharedConfigForm" [jsonSchema]="providerSchema?.sharedConfig"></gio-form-json-schema>
+              </div>
+            }
+          </div>
+        </mat-tab>
+
+        <!-- Endpoints Tab -->
+        <mat-tab>
+          <ng-template mat-tab-label>
+            Endpoints ({{ endpointsFormArray.length }})
+          </ng-template>
+          <div class="tab-body-wrapper">
+            <mat-accordion multi>
+              @for (epForm of endpointsFormArray.controls; track epForm; let i = $index) {
+                <mat-expansion-panel [expanded]="endpointsFormArray.length === 1">
+                  <mat-expansion-panel-header>
+                    <mat-panel-title>
+                      {{ epForm.get('name')?.value || 'Endpoint ' + (i + 1) }}
+                    </mat-panel-title>
+                    <mat-panel-description>
+                      @if (generalForm.controls.loadBalancerType.value === 'PRIORITY') {
+                        Priority {{ i + 1 }}
+                      }
+                    </mat-panel-description>
+                  </mat-expansion-panel-header>
+
+                  <mat-form-field appearance="outline" class="endpoint-card__form__field">
+                    <mat-label>Endpoint Name</mat-label>
+                    <input type="text" matInput [formControl]="epForm.controls.name" />
+                  </mat-form-field>
+
+                  @if (providerSchema?.config) {
+                    <div class="endpoint-card__form__field">
+                      <gio-form-json-schema [formControl]="epForm.controls.configuration" [jsonSchema]="providerSchema?.config"></gio-form-json-schema>
+                    </div>
+                  }
+
+                  <div class="endpoint-actions" *ngIf="endpointsFormArray.length > 1 && !isReadOnly">
+                    <button mat-stroked-button color="warn" type="button" (click)="removeEndpoint(i)">
+                      <mat-icon svgIcon="gio:trash"></mat-icon>
+                      Remove Endpoint
+                    </button>
+                  </div>
+                </mat-expansion-panel>
+              }
+            </mat-accordion>
+
+            <div class="add-endpoint-button" *ngIf="!isReadOnly">
+              <button mat-stroked-button color="primary" type="button" (click)="addEndpoint()">
+                <mat-icon svgIcon="gio:plus"></mat-icon>
+                Add Endpoint
+              </button>
+            </div>
+          </div>
+        </mat-tab>
+
+        <!-- Health-check Tab -->
+        <mat-tab label="Health-check" *ngIf="healthCheckForm">
+          <div class="tab-body-wrapper">
+            <api-health-check-v4-form
+              *ngIf="healthCheckSchema"
+              [healthCheckForm]="healthCheckForm"
+              [healthCheckSchema]="healthCheckSchema"
+            ></api-health-check-v4-form>
+          </div>
+        </mat-tab>
+      </mat-tab-group>
+
+      <button
+        mat-flat-button
+        aria-label="Save provider"
+        color="primary"
+        type="button"
+        [disabled]="formInvalid || (isEditMode && !formDirty) || isReadOnly"
+        (click)="onSave()"
+      >
+        Save
+      </button>
     } @else {
       <mat-progress-bar mode="indeterminate"></mat-progress-bar>
     }

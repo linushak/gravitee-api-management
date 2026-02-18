@@ -182,4 +182,9 @@ public class HealthCheckManagedEndpoint implements ManagedEndpoint {
     public void setStatus(ManagedEndpoint.Status status) {
         healthCheckStatus.setCurrentStatus(status);
     }
+
+    @Override
+    public int getDefinitionOrder() {
+        return endpoint.getDefinitionOrder();
+    }
 }

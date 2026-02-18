@@ -76,11 +76,11 @@ public class DefaultManagedEndpointGroup implements ManagedEndpointGroup {
         final Endpoint endpointDefinition = managedEndpoint.getDefinition();
 
         if (endpointDefinition.isSecondary()) {
-            secondaries.add(managedEndpoint);
+            insertInOrder(secondaries, managedEndpoint);
             secondariesByName.put(endpointDefinition.getName(), managedEndpoint);
             secondaryLB.refresh();
         } else {
-            primaries.add(managedEndpoint);
+            insertInOrder(primaries, managedEndpoint);
             primariesByName.put(endpointDefinition.getName(), managedEndpoint);
             primaryLB.refresh();
         }
@@ -90,6 +90,23 @@ public class DefaultManagedEndpointGroup implements ManagedEndpointGroup {
             supportedApi = managedEndpoint.getConnector().supportedApi();
         }
         return managedEndpoint;
+    }
+
+    /**
+     * Inserts the endpoint at the correct position based on its definition order,
+     * preserving the user's configured priority. This ensures that when an endpoint
+     * recovers from being unhealthy and is re-enabled, it returns to its original
+     * priority position rather than being appended to the end.
+     */
+    private void insertInOrder(List<ManagedEndpoint> list, ManagedEndpoint managedEndpoint) {
+        int insertIndex = list.size();
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).getDefinitionOrder() > managedEndpoint.getDefinitionOrder()) {
+                insertIndex = i;
+                break;
+            }
+        }
+        list.add(insertIndex, managedEndpoint);
     }
 
     @Override

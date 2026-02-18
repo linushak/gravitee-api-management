@@ -62,6 +62,7 @@ export class ApiEndpointComponent implements OnInit, OnDestroy {
   public healthCheckSchema: unknown;
   public isHttpProxyApi: boolean;
   public isNativeKafkaApi: boolean;
+  public supportsHealthCheck: boolean;
   public healthCheckForm: EndpointHealthCheckFormType;
   public tenants: Tenant[];
 
@@ -97,6 +98,7 @@ export class ApiEndpointComponent implements OnInit, OnDestroy {
           const canUpdate = this.permissionService.hasAnyMatching(['api-definition-u']);
           this.isReadOnly = isKubernetesOrigin || !canUpdate;
           this.endpointGroup = api.endpointGroups[this.groupIndex];
+          this.supportsHealthCheck = this.isHttpProxyApi || this.endpointGroup?.type === 'llm-proxy';
 
           if (!this.endpointGroup) {
             this.snackBarService.error(`Endpoint group at index [ ${this.activatedRoute.snapshot.params.groupIndex} ] does not exist.`);
@@ -145,7 +147,7 @@ export class ApiEndpointComponent implements OnInit, OnDestroy {
       inheritConfiguration,
     };
 
-    if (this.isHttpProxyApi) {
+    if (this.supportsHealthCheck) {
       const isHealthCheckEnabled = this.healthCheckForm.controls.enabled.value;
       const inheritHealthCheck = this.healthCheckForm.controls.inherit.value;
       updatedEndpoint.services = {
@@ -290,7 +292,7 @@ export class ApiEndpointComponent implements OnInit, OnDestroy {
         disabled: this.isReadOnly,
       }),
     });
-    if (this.isHttpProxyApi) {
+    if (this.supportsHealthCheck) {
       this.healthCheckForm.controls.enabled.valueChanges
         .pipe(startWith(this.healthCheckForm.controls.enabled.value), takeUntil(this.unsubscribe$))
         .subscribe(enabled => {

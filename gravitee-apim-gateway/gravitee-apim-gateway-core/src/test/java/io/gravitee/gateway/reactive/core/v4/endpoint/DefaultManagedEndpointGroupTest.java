@@ -134,7 +134,64 @@ class DefaultManagedEndpointGroupTest {
         return endpoint;
     }
 
+    @Test
+    void shouldPreserveDefinitionOrderWhenReAddingEndpoint() {
+        final EndpointGroup endpointGroup = buildEndpointGroup();
+        final ManagedEndpointGroup cut = new DefaultManagedEndpointGroup(endpointGroup);
+
+        final Endpoint ep0 = endpointGroup.getEndpoints().get(0);
+        ep0.setName("primary");
+        final Endpoint ep1 = endpointGroup.getEndpoints().get(1);
+        ep1.setName("secondary");
+
+        final ManagedEndpoint primary = mockManagedEndpoint(ep0, cut, 0);
+        final ManagedEndpoint secondary = mockManagedEndpoint(ep1, cut, 1);
+
+        cut.addManagedEndpoint(primary);
+        cut.addManagedEndpoint(secondary);
+
+        // Initially, primary is first
+        assertThat(cut.next()).isSameAs(primary);
+
+        // Remove primary (simulating health check disable)
+        cut.removeManagedEndpoint(primary);
+
+        // Now secondary is first
+        assertThat(cut.next()).isSameAs(secondary);
+
+        // Re-add primary (simulating health check recovery)
+        cut.addManagedEndpoint(primary);
+
+        // Primary should be back at position 0 (not appended to end)
+        assertThat(cut.next()).isSameAs(primary);
+    }
+
+    @Test
+    void shouldInsertInCorrectOrderWhenAddedOutOfSequence() {
+        final EndpointGroup endpointGroup = buildEndpointGroup();
+        final ManagedEndpointGroup cut = new DefaultManagedEndpointGroup(endpointGroup);
+
+        final Endpoint ep0 = endpointGroup.getEndpoints().get(0);
+        ep0.setName("first");
+        final Endpoint ep1 = endpointGroup.getEndpoints().get(1);
+        ep1.setName("second");
+
+        // Add in reverse order
+        final ManagedEndpoint second = mockManagedEndpoint(ep1, cut, 1);
+        final ManagedEndpoint first = mockManagedEndpoint(ep0, cut, 0);
+
+        cut.addManagedEndpoint(second);
+        cut.addManagedEndpoint(first);
+
+        // Despite adding in reverse, first (definitionOrder=0) should be at position 0
+        assertThat(cut.next()).isSameAs(first);
+    }
+
     private ManagedEndpoint mockManagedEndpoint(final Endpoint endpoint, final ManagedEndpointGroup group) {
         return new DefaultManagedEndpoint(endpoint, group, mock(EndpointConnector.class));
+    }
+
+    private ManagedEndpoint mockManagedEndpoint(final Endpoint endpoint, final ManagedEndpointGroup group, int definitionOrder) {
+        return new DefaultManagedEndpoint(endpoint, group, mock(EndpointConnector.class), definitionOrder);
     }
 }

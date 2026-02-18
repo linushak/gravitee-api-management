@@ -35,6 +35,7 @@ import io.gravitee.gateway.reactive.core.v4.invoker.HttpEndpointInvoker;
 import io.gravitee.reporter.api.v4.metric.Metrics;
 import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.Maybe;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayNameGeneration;
@@ -202,5 +203,64 @@ class FailoverInvokerTest {
         assertThat(executionContextArgumentCaptor.getAllValues())
             .hasSize(1)
             .allSatisfy(ctx -> assertThat(ctx.<String>getAttribute(ContextAttributes.ATTR_REQUEST_ENDPOINT)).isEqualTo("endpoint-name"));
+    }
+
+    @Test
+    void should_retry_on_configured_failover_status_code() {
+        cut = new FailoverInvoker(
+            endpointInvoker,
+            Failover.builder()
+                .slowCallDuration(50000)
+                .maxRetries(2)
+                .perSubscription(false)
+                .failoverOnStatusCodes(Set.of(429, 500, 502, 503, 504))
+                .build(),
+            API_ID
+        );
+        // First call returns 429, second call succeeds with 200
+        when(endpointInvoker.invoke(executionContext))
+            .thenAnswer(invocation -> {
+                return Completable.fromAction(() -> when(response.status()).thenReturn(429));
+            })
+            .thenAnswer(invocation -> {
+                return Completable.fromAction(() -> when(response.status()).thenReturn(200));
+            });
+        executionContext.setAttribute(ContextAttributes.ATTR_REQUEST_ENDPOINT, "endpoint-name");
+        cut.invoke(executionContext).test().awaitDone(2, TimeUnit.SECONDS).assertComplete();
+
+        // Should have been invoked twice: once for the 429, once for the retry
+        verify(endpointInvoker, times(2)).invoke(executionContext);
+    }
+
+    @Test
+    void should_not_retry_on_status_code_not_in_failover_list() {
+        cut = new FailoverInvoker(
+            endpointInvoker,
+            Failover.builder().slowCallDuration(50000).maxRetries(2).perSubscription(false).failoverOnStatusCodes(Set.of(429, 500)).build(),
+            API_ID
+        );
+        // Returns 400 which is NOT in the failover list
+        when(endpointInvoker.invoke(executionContext)).thenReturn(Completable.fromAction(() -> when(response.status()).thenReturn(400)));
+        executionContext.setAttribute(ContextAttributes.ATTR_REQUEST_ENDPOINT, "endpoint-name");
+        cut.invoke(executionContext).test().awaitDone(2, TimeUnit.SECONDS).assertComplete();
+
+        // Should only be invoked once since 400 is not a failover status code
+        verify(endpointInvoker, times(1)).invoke(executionContext);
+    }
+
+    @Test
+    void should_not_retry_on_status_code_when_no_failover_codes_configured() {
+        cut = new FailoverInvoker(
+            endpointInvoker,
+            Failover.builder().slowCallDuration(50000).maxRetries(2).perSubscription(false).build(),
+            API_ID
+        );
+        // Returns 429 but no failoverOnStatusCodes configured (null by default)
+        when(endpointInvoker.invoke(executionContext)).thenReturn(Completable.fromAction(() -> when(response.status()).thenReturn(429)));
+        executionContext.setAttribute(ContextAttributes.ATTR_REQUEST_ENDPOINT, "endpoint-name");
+        cut.invoke(executionContext).test().awaitDone(2, TimeUnit.SECONDS).assertComplete();
+
+        // Should only be invoked once since failoverOnStatusCodes is not configured
+        verify(endpointInvoker, times(1)).invoke(executionContext);
     }
 }

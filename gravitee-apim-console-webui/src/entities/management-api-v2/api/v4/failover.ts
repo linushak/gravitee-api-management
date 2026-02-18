@@ -24,4 +24,11 @@ export interface Failover {
   openStateDuration?: number;
   maxFailures?: number;
   perSubscription?: boolean;
+  /**
+   * Set of HTTP status codes that trigger a failover retry.
+   * When the endpoint returns one of these codes, the request is retried
+   * on the next available endpoint. Useful for LLM proxy scenarios
+   * where 429 (rate limited) or 5xx errors should trigger failover.
+   */
+  failoverOnStatusCodes?: number[];
 }

@@ -38,6 +38,7 @@ import io.gravitee.gateway.reactive.api.context.Response;
 import io.gravitee.gateway.reactive.api.exception.PluginConfigurationException;
 import io.gravitee.gateway.reactive.api.helper.PluginConfigurationHelper;
 import io.gravitee.gateway.reactive.core.v4.endpoint.EndpointManager;
+import io.gravitee.gateway.reactive.core.v4.endpoint.HealthCheckAuthProvider;
 import io.gravitee.gateway.reactive.core.v4.endpoint.ManagedEndpoint;
 import io.gravitee.gateway.reactive.handlers.api.v4.Api;
 import io.gravitee.gateway.report.ReporterService;
@@ -250,6 +251,8 @@ public class HttpHealthCheckService implements ApiService {
         final Response response = ctx.response();
         final RequestOptions requestOptions = buildRequestOptions(ctx, hcConfiguration);
 
+        applyConnectorAuth(hcManagedEndpoint, requestOptions);
+
         return getOrBuildHttpClient(hcConfiguration)
             .rxRequest(requestOptions)
             .flatMap(httpClientRequest ->
@@ -355,6 +358,17 @@ public class HttpHealthCheckService implements ApiService {
         ctx.metrics().setEndpoint(VertxHttpClientFactory.toAbsoluteUri(requestOptions, target.getHost(), target.getDefaultPort()));
 
         return requestOptions;
+    }
+
+    private static void applyConnectorAuth(HealthCheckManagedEndpoint hcManagedEndpoint, RequestOptions requestOptions) {
+        try {
+            BaseEndpointConnector<?> connector = hcManagedEndpoint.getConnector();
+            if (connector instanceof HealthCheckAuthProvider authProvider) {
+                authProvider.getHealthCheckAuthHeaders().forEach(requestOptions::putHeader);
+            }
+        } catch (Exception e) {
+            // Connector may not be available; proceed without auth headers
+        }
     }
 
     private Completable evaluateAndReport(

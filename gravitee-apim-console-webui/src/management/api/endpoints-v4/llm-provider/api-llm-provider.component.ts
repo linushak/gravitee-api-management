@@ -18,20 +18,23 @@ import { catchError, map, switchMap, tap } from 'rxjs/operators';
 import { combineLatest, EMPTY } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { GioFormJsonSchemaComponent, GioJsonSchema } from '@gravitee/ui-particles-angular';
-import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { ApiV2Service } from '../../../../services-ngx/api-v2.service';
-import { ApiV4, EndpointGroupV4, EndpointV4Default, UpdateApiV4 } from '../../../../entities/management-api-v2';
+import { ApiV4, EndpointGroupV4, EndpointV4, EndpointV4Default, UpdateApiV4 } from '../../../../entities/management-api-v2';
+import { LOAD_BALANCER_TYPES, LoadBalancerTypeEnum } from '../../../../entities/management-api-v2/api/loadBalancer';
 import { ConnectorPluginsV2Service } from '../../../../services-ngx/connector-plugins-v2.service';
 import { SnackBarService } from '../../../../services-ngx/snack-bar.service';
 import { isEndpointNameUniqueAndDoesNotMatchDefaultValue } from '../api-endpoint-v4-unique-name';
 import { GioPermissionService } from '../../../../shared/components/gio-permission/gio-permission.service';
+import { ApiServicePluginsV2Service } from '../../../../services-ngx/apiservice-plugins-v2.service';
+import { ApiHealthCheckV4FormComponent } from '../../component/health-check-v4-form/api-health-check-v4-form.component';
+import { EndpointGroupHealthCheckFormType } from '../endpoint-group/api-endpoint-group.component';
 
-interface ProviderForm {
+interface EndpointForm {
   name: FormControl<string>;
   configuration: FormControl<any>;
-  sharedConfigurationOverride: FormControl<any>;
 }
 
 @Component({
@@ -45,13 +48,21 @@ export class ApiLlmProviderComponent implements OnInit {
   public provider: EndpointGroupV4 | null = null;
   public isEditMode = false;
   public isReadOnly = false;
-  public formGroup: FormGroup<ProviderForm> = new FormGroup<ProviderForm>({
+
+  public generalForm = new FormGroup({
     name: new FormControl<string>('', { validators: [Validators.required, Validators.pattern(/^[^:]*$/)], nonNullable: true }),
-    configuration: new FormControl<any>({}, { validators: [Validators.required], nonNullable: true }),
-    sharedConfigurationOverride: new FormControl<any>({}, { validators: [Validators.required], nonNullable: true }),
+    loadBalancerType: new FormControl<LoadBalancerTypeEnum>('ROUND_ROBIN', { nonNullable: true }),
   });
+
+  public endpointsFormArray = new FormArray<FormGroup<EndpointForm>>([]);
+  public sharedConfigForm = new FormControl<any>({}, { nonNullable: true });
+  public healthCheckForm: EndpointGroupHealthCheckFormType;
+  public healthCheckSchema: unknown;
+
   public providerSchema: { config: GioJsonSchema | null; sharedConfig: GioJsonSchema | null };
   public isLoading = false;
+  public loadBalancerTypes = LOAD_BALANCER_TYPES;
+
   private api: ApiV4;
 
   private readonly router = inject(Router);
@@ -60,6 +71,7 @@ export class ApiLlmProviderComponent implements OnInit {
   private readonly connectorPluginsV2Service = inject(ConnectorPluginsV2Service);
   private readonly snackBarService = inject(SnackBarService);
   private readonly permissionService = inject(GioPermissionService);
+  private readonly apiServicePluginsV2Service = inject(ApiServicePluginsV2Service);
   private readonly destroyRef: DestroyRef = inject(DestroyRef);
 
   public ngOnInit(): void {
@@ -97,13 +109,15 @@ export class ApiLlmProviderComponent implements OnInit {
           return combineLatest([
             this.connectorPluginsV2Service.getEndpointPluginSchema('llm-proxy'),
             this.connectorPluginsV2Service.getEndpointPluginSharedConfigurationSchema('llm-proxy'),
+            this.apiServicePluginsV2Service.getApiServicePluginSchema(ApiHealthCheckV4FormComponent.HTTP_HEALTH_CHECK),
           ]);
         }),
-        tap(([config, sharedConfig]) => {
+        tap(([config, sharedConfig, healthCheckSchema]) => {
           this.providerSchema = {
             config: config && GioFormJsonSchemaComponent.isDisplayable(config) ? config : null,
             sharedConfig: sharedConfig && GioFormJsonSchemaComponent.isDisplayable(sharedConfig) ? sharedConfig : null,
           };
+          this.healthCheckSchema = healthCheckSchema;
           this.setupForm();
         }),
         takeUntilDestroyed(this.destroyRef),
@@ -111,22 +125,73 @@ export class ApiLlmProviderComponent implements OnInit {
       .subscribe(() => (this.isLoading = false));
   }
 
+  public addEndpoint(): void {
+    const groupName = this.generalForm.get('name').value || 'Provider';
+    const index = this.endpointsFormArray.length + 1;
+    const endpointForm = new FormGroup<EndpointForm>({
+      name: new FormControl<string>(`${groupName} endpoint ${index}`, { nonNullable: true }),
+      configuration: new FormControl<any>({}, { nonNullable: true }),
+    });
+    if (this.isReadOnly) {
+      endpointForm.disable();
+    }
+    this.endpointsFormArray.push(endpointForm);
+  }
+
+  public removeEndpoint(index: number): void {
+    if (this.endpointsFormArray.length > 1) {
+      this.endpointsFormArray.removeAt(index);
+    }
+  }
+
   public onSave() {
-    const formValue = this.formGroup.getRawValue();
-    const cleanName = formValue.name.trim();
-    const configuration = formValue.configuration || {};
-    const sharedConfiguration = formValue.sharedConfigurationOverride || {};
+    const name = this.generalForm.get('name').value.trim();
+    const loadBalancerType = this.generalForm.get('loadBalancerType').value;
+    const sharedConfiguration = this.sharedConfigForm.value || {};
+
+    const endpoints: EndpointV4[] = this.endpointsFormArray.controls.map(ctrl => ({
+      ...EndpointV4Default.byTypeAndGroupName('llm-proxy', name),
+      name: ctrl.get('name').value.trim(),
+      configuration: ctrl.get('configuration').value || {},
+      sharedConfigurationOverride: sharedConfiguration,
+    }));
+
+    const isHealthCheckEnabled = this.healthCheckForm?.controls.enabled.value;
 
     this.apiService
       .get(this.api.id)
       .pipe(
         switchMap(api => {
           const apiV4 = api as ApiV4;
-          const updatedApi =
-            this.isEditMode && this.provider && this.providerIndex !== null
-              ? this.updateExistingProvider(apiV4, cleanName, configuration, sharedConfiguration)
-              : this.createNewProvider(apiV4, cleanName, configuration, sharedConfiguration);
+          const endpointGroup: EndpointGroupV4 = {
+            ...(this.isEditMode && this.provider ? this.provider : {}),
+            name,
+            type: 'llm-proxy',
+            loadBalancer: { type: loadBalancerType },
+            endpoints,
+            sharedConfiguration,
+            ...(isHealthCheckEnabled
+              ? {
+                  services: {
+                    healthCheck: {
+                      enabled: true,
+                      type: ApiHealthCheckV4FormComponent.HTTP_HEALTH_CHECK,
+                      configuration: this.healthCheckForm.getRawValue().configuration,
+                      overrideConfiguration: false,
+                    },
+                  },
+                }
+              : { services: undefined }),
+          };
 
+          let updatedGroups: EndpointGroupV4[];
+          if (this.isEditMode && this.providerIndex !== null) {
+            updatedGroups = (apiV4.endpointGroups || []).map((g, i) => (i === this.providerIndex ? endpointGroup : g));
+          } else {
+            updatedGroups = [...(apiV4.endpointGroups || []), endpointGroup];
+          }
+
+          const updatedApi: UpdateApiV4 = { ...apiV4, endpointGroups: updatedGroups };
           return this.apiService.update(apiV4.id, updatedApi);
         }),
         catchError(({ error }) => {
@@ -134,7 +199,7 @@ export class ApiLlmProviderComponent implements OnInit {
           return EMPTY;
         }),
         map(() => {
-          const successMessage = this.isEditMode ? 'Provider successfully updated!' : `Provider ${formValue.name.trim()} created!`;
+          const successMessage = this.isEditMode ? 'Provider successfully updated!' : `Provider ${name} created!`;
           this.snackBarService.success(successMessage);
           this.router.navigate(['../../'], { relativeTo: this.activatedRoute });
         }),
@@ -143,79 +208,80 @@ export class ApiLlmProviderComponent implements OnInit {
       .subscribe();
   }
 
-  private updateExistingProvider(api: ApiV4, cleanName: string, configuration: any, sharedConfiguration: any): UpdateApiV4 {
-    if (!this.provider || this.providerIndex === null) {
-      throw new Error('Cannot update provider: provider or index is null');
-    }
-
-    const endpoints = this.provider.endpoints || [];
-    const updatedProvider: EndpointGroupV4 = {
-      ...this.provider,
-      name: cleanName,
-      ...(sharedConfiguration ? { sharedConfiguration } : {}),
-      endpoints: endpoints.map(endpoint => ({
-        ...endpoint,
-        name: `${cleanName} default endpoint`,
-        configuration,
-        sharedConfigurationOverride: sharedConfiguration,
-      })),
-    };
-
-    const endpointGroups = api.endpointGroups || [];
-    return {
-      ...api,
-      endpointGroups: endpointGroups.map((group, i) => (i === this.providerIndex ? updatedProvider : group)),
-    };
+  public get formDirty(): boolean {
+    return (
+      this.generalForm.dirty ||
+      this.endpointsFormArray.dirty ||
+      this.sharedConfigForm.dirty ||
+      (this.healthCheckForm?.dirty ?? false)
+    );
   }
 
-  private createNewProvider(api: ApiV4, cleanName: string, configuration: any, sharedConfiguration: any): UpdateApiV4 {
-    const newProvider: EndpointGroupV4 = {
-      name: cleanName,
-      type: 'llm-proxy',
-      endpoints: [
-        {
-          ...EndpointV4Default.byTypeAndGroupName('llm-proxy', cleanName),
-          configuration,
-          ...(sharedConfiguration ? { sharedConfigurationOverride: sharedConfiguration } : {}),
-        },
-      ],
-      ...(sharedConfiguration ? { sharedConfiguration } : {}),
-    };
-
-    const endpointGroups = api.endpointGroups || [];
-    return {
-      ...api,
-      endpointGroups: [...endpointGroups, newProvider],
-    };
+  public get formInvalid(): boolean {
+    return this.generalForm.invalid || this.endpointsFormArray.controls.some(c => c.invalid);
   }
 
   private setupForm(): void {
-    const nameControl = this.formGroup.get('name');
-    if (nameControl) {
-      const defaultValue = this.provider?.name || '';
-      const uniqueValidator = isEndpointNameUniqueAndDoesNotMatchDefaultValue(this.api, defaultValue);
-
-      if (uniqueValidator) {
-        const existingValidator = nameControl.validator;
-        nameControl.setValidators(
-          existingValidator ? [existingValidator, uniqueValidator] : [Validators.required, Validators.pattern(/^[^:]*$/), uniqueValidator],
-        );
-        nameControl.updateValueAndValidity();
-      }
+    const nameControl = this.generalForm.get('name');
+    const defaultValue = this.provider?.name || '';
+    const uniqueValidator = isEndpointNameUniqueAndDoesNotMatchDefaultValue(this.api, defaultValue);
+    if (uniqueValidator) {
+      nameControl.addValidators(uniqueValidator);
+      nameControl.updateValueAndValidity();
     }
 
     if (this.isEditMode && this.provider) {
-      const endpoint = this.provider.endpoints?.[0];
-      this.formGroup.patchValue({
+      this.generalForm.patchValue({
         name: this.provider.name || '',
-        configuration: endpoint?.configuration || {},
-        // LLM don’t have the ability to override shared configuration
-        sharedConfigurationOverride: this.provider?.sharedConfiguration || {},
+        loadBalancerType: (this.provider.loadBalancer?.type as LoadBalancerTypeEnum) ?? 'ROUND_ROBIN',
       });
+
+      this.sharedConfigForm.setValue(this.provider.sharedConfiguration || {});
+
+      const endpoints = this.provider.endpoints || [];
+      this.endpointsFormArray.clear();
+      for (const ep of endpoints) {
+        const epForm = new FormGroup<EndpointForm>({
+          name: new FormControl<string>(ep.name || '', { nonNullable: true }),
+          configuration: new FormControl<any>(ep.configuration || {}, { nonNullable: true }),
+        });
+        this.endpointsFormArray.push(epForm);
+      }
+    }
+
+    if (this.endpointsFormArray.length === 0) {
+      this.addEndpoint();
+    }
+
+    this.healthCheckForm = new FormGroup({
+      enabled: new FormControl({
+        value: this.provider?.services?.healthCheck?.enabled ?? false,
+        disabled: this.isReadOnly,
+      }),
+      configuration: new FormControl({
+        value: this.provider?.services?.healthCheck?.configuration ?? {},
+        disabled: this.isReadOnly,
+      }),
+    });
+
+    this.healthCheckForm.controls.enabled.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(enabled => {
+        if (enabled) {
+          this.healthCheckForm.controls.configuration.enable({ emitEvent: false });
+        } else {
+          this.healthCheckForm.controls.configuration.disable({ emitEvent: false });
+        }
+      });
+
+    if (!this.healthCheckForm.controls.enabled.value) {
+      this.healthCheckForm.controls.configuration.disable({ emitEvent: false });
     }
 
     if (this.isReadOnly) {
-      this.formGroup.disable();
+      this.generalForm.disable();
+      this.endpointsFormArray.disable();
+      this.sharedConfigForm.disable();
     }
   }
 }

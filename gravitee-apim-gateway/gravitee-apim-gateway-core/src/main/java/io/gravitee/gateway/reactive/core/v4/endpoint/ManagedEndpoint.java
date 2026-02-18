@@ -33,6 +33,15 @@ public interface ManagedEndpoint {
 
     void setStatus(Status status);
 
+    /**
+     * Returns the original position of this endpoint in the API definition's endpoint group list.
+     * Used by the {@code PriorityLoadBalancer} to maintain priority order when endpoints
+     * are re-enabled after health check recovery.
+     *
+     * @return the zero-based index of this endpoint in its original definition order
+     */
+    int getDefinitionOrder();
+
     enum Status {
         UP(3),
         DOWN(0),

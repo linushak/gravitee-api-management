@@ -50,4 +50,10 @@ class LoadBalancerStrategyFactoryTest {
         LoadBalancerStrategy balancerStrategy = LoadBalancerStrategyFactory.create(LoadBalancerType.WEIGHTED_ROUND_ROBIN, List.of());
         assertThat(balancerStrategy).isInstanceOf(WeightedRoundRobinLoadBalancer.class);
     }
+
+    @Test
+    void shouldReturnPriorityStrategy() {
+        LoadBalancerStrategy balancerStrategy = LoadBalancerStrategyFactory.create(LoadBalancerType.PRIORITY, List.of());
+        assertThat(balancerStrategy).isInstanceOf(PriorityLoadBalancer.class);
+    }
 }

@@ -21,5 +21,5 @@ export interface LoadBalancer {
   type?: LoadBalancerTypeEnum;
 }
 
-export const LOAD_BALANCER_TYPES = ['RANDOM', 'ROUND_ROBIN', 'WEIGHTED_RANDOM', 'WEIGHTED_ROUND_ROBIN'] as const;
+export const LOAD_BALANCER_TYPES = ['RANDOM', 'ROUND_ROBIN', 'WEIGHTED_RANDOM', 'WEIGHTED_ROUND_ROBIN', 'PRIORITY'] as const;
 export type LoadBalancerTypeEnum = (typeof LOAD_BALANCER_TYPES)[number];

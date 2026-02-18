@@ -25,9 +25,12 @@ import io.gravitee.rest.api.management.v2.rest.model.EndpointV2;
 import io.gravitee.rest.api.management.v2.rest.model.EndpointV4;
 import io.gravitee.rest.api.management.v2.rest.model.HttpEndpointV2;
 import io.gravitee.rest.api.service.exceptions.TechnicalManagementException;
+import io.gravitee.rest.api.management.v2.rest.model.LoadBalancer;
 import java.util.List;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.MappingConstants;
+import org.mapstruct.ValueMapping;
 import org.mapstruct.factory.Mappers;
 
 @Mapper(uses = { ConfigurationSerializationMapper.class, KeyStoreMapper.class, ServiceMapper.class, TrustStoreMapper.class })
@@ -74,6 +77,10 @@ public interface EndpointMapper {
     EndpointGroupV4 mapEndpointGroupNativeV4(io.gravitee.definition.model.v4.nativeapi.NativeEndpointGroup endpointGroup);
 
     // V2
+
+    @ValueMapping(source = "PRIORITY", target = MappingConstants.NULL)
+    io.gravitee.definition.model.LoadBalancerType toV2LoadBalancerType(LoadBalancer.TypeEnum type);
+
     io.gravitee.definition.model.Endpoint mapEndpoint(HttpEndpointV2 endpoint);
 
     // Remove healthCheck. The healthCheck to use is the one defined in configuration

@@ -33,6 +33,7 @@ import io.gravitee.gateway.reactive.api.invoker.Invoker;
 import io.reactivex.rxjava3.core.Completable;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 public class FailoverInvoker implements HttpInvoker, Invoker {
@@ -82,18 +83,56 @@ public class FailoverInvoker implements HttpInvoker, Invoker {
     @Override
     public Completable invoke(HttpExecutionContext ctx) {
         final String originalEndpoint = ctx.getAttribute(ATTR_REQUEST_ENDPOINT);
+        final Set<Integer> statusCodes = failoverConfiguration.getFailoverOnStatusCodes();
         return Completable.defer(() -> {
             // EndpointInvoker overrides the request endpoint. We need to set it back to original state to retry properly
             ctx.setAttribute(ATTR_REQUEST_ENDPOINT, originalEndpoint);
             // Entrypoint connectors skip response handling if there is an error. In the case of a retry, we need to reset the failure.
             ctx.removeInternalAttribute(ATTR_INTERNAL_EXECUTION_FAILURE);
             // Consume body and ignore it. Consuming it with .body() method internally enables caching of chunks, which is mandatory to retry the request in case of failure.
-            return ctx.request().body().ignoreElement().andThen(delegate.invoke(ctx));
+            return ctx
+                .request()
+                .body()
+                .ignoreElement()
+                .andThen(delegate.invoke(ctx))
+                .andThen(
+                    Completable.defer(() -> {
+                        // Check if the response status code should trigger a failover retry
+                        if (statusCodes != null && !statusCodes.isEmpty()) {
+                            final int responseStatus = ctx.response().status();
+                            if (statusCodes.contains(responseStatus)) {
+                                return Completable.error(
+                                    new FailoverRetryException(
+                                        "Endpoint returned status " + responseStatus + " which is configured as a failover trigger"
+                                    )
+                                );
+                            }
+                        }
+                        return Completable.complete();
+                    })
+                );
         })
             .timeout(failoverConfiguration.getSlowCallDuration(), TimeUnit.MILLISECONDS)
             .retry(failoverConfiguration.getMaxRetries())
             .compose(CircuitBreakerOperator.of(circuitBreaker(ctx)))
-            .onErrorResumeNext(t -> ctx.interruptWith(new ExecutionFailure(502).cause(t)));
+            .onErrorResumeNext(t -> {
+                if (t instanceof FailoverRetryException) {
+                    // All retries exhausted with failover status codes - return the last response as-is
+                    return Completable.complete();
+                }
+                return ctx.interruptWith(new ExecutionFailure(502).cause(t));
+            });
+    }
+
+    /**
+     * Exception used to signal that a failover retry should be triggered
+     * due to a response status code matching the configured failover criteria.
+     */
+    static class FailoverRetryException extends RuntimeException {
+
+        FailoverRetryException(String message) {
+            super(message);
+        }
     }
 
     private CircuitBreaker circuitBreaker(HttpExecutionContext ctx) {

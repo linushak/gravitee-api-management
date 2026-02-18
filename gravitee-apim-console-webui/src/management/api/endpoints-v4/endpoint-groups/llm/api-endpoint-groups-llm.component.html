@@ -25,6 +25,12 @@
             <span class="gio-badge-primary">
               {{ getProviderTypeDisplayName(provider?.providerConfiguration?.provider) }}
             </span>
+            @if (provider.endpointCount > 1) {
+              <span class="gio-badge-neutral">{{ provider.endpointCount }} endpoints</span>
+            }
+            @if (provider.loadBalancerType === 'PRIORITY') {
+              <span class="gio-badge-neutral">Priority LB</span>
+            }
           </div>
           <div class="endpoint-group-card__header__actions">
             <button

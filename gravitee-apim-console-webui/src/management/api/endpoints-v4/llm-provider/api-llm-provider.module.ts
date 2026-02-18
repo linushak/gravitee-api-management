@@ -27,10 +27,14 @@ import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterModule } from '@angular/router';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTabsModule } from '@angular/material/tabs';
+import { MatExpansionModule } from '@angular/material/expansion';
 
 import { ApiLlmProviderComponent } from './api-llm-provider.component';
 
 import { GioGoBackButtonModule } from '../../../../shared/components/gio-go-back-button/gio-go-back-button.module';
+import { ApiHealthCheckV4FormModule } from '../../component/health-check-v4-form/api-health-check-v4-form.module';
+import { GioPermissionModule } from '../../../../shared/components/gio-permission/gio-permission.module';
 
 @NgModule({
   declarations: [ApiLlmProviderComponent],
@@ -42,15 +46,19 @@ import { GioGoBackButtonModule } from '../../../../shared/components/gio-go-back
 
     MatButtonModule,
     MatCardModule,
+    MatExpansionModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
     MatProgressBarModule,
     MatSelectModule,
     MatSnackBarModule,
+    MatTabsModule,
 
     GioFormJsonSchemaModule,
     GioGoBackButtonModule,
+    GioPermissionModule,
+    ApiHealthCheckV4FormModule,
   ],
 })
 export class ApiLlmProviderModule {}
