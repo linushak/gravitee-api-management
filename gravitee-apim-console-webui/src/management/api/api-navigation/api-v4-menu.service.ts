@@ -202,13 +202,15 @@ export class ApiV4MenuService implements ApiMenuService {
   }
 
   private addEndpointsMenuEntry(api: ApiV4, hasTcpListeners: boolean): MenuItem {
+    const isLlmProxy = api.type === 'LLM_PROXY';
     const menuItem: MenuItem = {
-      displayName: 'Endpoints',
+      displayName: isLlmProxy ? 'Model Groups' : 'Endpoints',
       icon: 'endpoints',
       header: {
-        title: 'Endpoints',
-        subtitle:
-          'Define the protocol and configuration settings by which the Gateway API will fetch data from, or post data to, the backend API',
+        title: isLlmProxy ? 'Model Groups' : 'Endpoints',
+        subtitle: isLlmProxy
+          ? 'Route OpenAI-compatible requests to any LLM provider with built-in load balancing, failover, model aliasing, and cost tracking'
+          : 'Define the protocol and configuration settings by which the Gateway API will fetch data from, or post data to, the backend API',
       },
     };
 

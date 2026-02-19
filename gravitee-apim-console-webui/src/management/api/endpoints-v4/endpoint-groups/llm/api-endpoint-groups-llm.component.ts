@@ -22,7 +22,7 @@ import { combineLatest, EMPTY } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute } from '@angular/router';
 
-import { Provider, toProviders } from './api-endpoint-groups-llm.adapter';
+import { EndpointGroupDisplay, toEndpointGroups } from './api-endpoint-groups-llm.adapter';
 
 import { ApiV2Service } from '../../../../../services-ngx/api-v2.service';
 import { SnackBarService } from '../../../../../services-ngx/snack-bar.service';
@@ -53,21 +53,21 @@ export class ApiEndpointGroupsLlmComponent {
   private readonly iconService = inject(IconService);
   private readonly licenseService = inject(GioLicenseService);
 
-  public providersTableData = signal<Provider[]>([]);
+  public endpointGroupsData = signal<EndpointGroupDisplay[]>([]);
   public license$ = this.licenseService.getLicense$();
   public isOEM$ = this.licenseService.isOEM$();
   public plugins$ = this.connectorPluginsV2Service
     .listEndpointPlugins()
     .pipe(map((plugins: ConnectorPlugin[]) => this.transformPluginsToMap(plugins)));
-  public shouldUpgrade$ = combineLatest([this.plugins$, toObservable(this.providersTableData)]).pipe(
-    map(([plugins, providers]): boolean => providers.length > 0 && !plugins.get('llm-proxy')?.deployed),
+  public shouldUpgrade$ = combineLatest([this.plugins$, toObservable(this.endpointGroupsData)]).pipe(
+    map(([plugins, groups]): boolean => groups.length > 0 && !plugins.get('llm-proxy')?.deployed),
   );
   public isReadOnly = computed(() => {
     const canUpdate = this.permissionService.hasAnyMatching(['api-definition-u']);
     const api = this.api();
     return api?.definitionContext?.origin === 'KUBERNETES' || !canUpdate;
   });
-  public llmProxyDisplayedColumns = ['model', 'costInput', 'costOutput'];
+  public displayedColumns = ['endpointName', 'provider', 'modelName', 'alias', 'costInput', 'costOutput'];
   private readonly messageLicenseOptions = {
     feature: ApimFeature.APIM_EN_MESSAGE_REACTOR,
     context: UTMTags.GENERAL_ENDPOINT_CONFIG,
@@ -81,7 +81,7 @@ export class ApiEndpointGroupsLlmComponent {
       const apiValue = this.api();
       this.apiType = apiValue?.type;
       if (apiValue) {
-        this.providersTableData.set(toProviders(apiValue));
+        this.endpointGroupsData.set(toEndpointGroups(apiValue));
       }
     });
   }
@@ -117,8 +117,8 @@ export class ApiEndpointGroupsLlmComponent {
         switchMap(() => this.apiService.get(this.activatedRoute.snapshot.params.apiId)),
         map(refreshedApi => {
           const apiV4 = refreshedApi as ApiV4;
-          this.providersTableData.set(toProviders(apiV4));
-          this.snackBarService.success(`Provider ${groupName} successfully deleted!`);
+          this.endpointGroupsData.set(toEndpointGroups(apiV4));
+          this.snackBarService.success(`Endpoint Group ${groupName} successfully deleted!`);
         }),
         takeUntilDestroyed(this.destroyRef),
       )
@@ -139,8 +139,29 @@ export class ApiEndpointGroupsLlmComponent {
         return 'Vertex AI (Gemini)';
       case 'ANTHROPIC':
         return 'Anthropic';
+      case 'GEMINI':
+        return 'Gemini';
+      case 'BEDROCK':
+        return 'Bedrock';
       default:
         return providerType.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+    }
+  }
+
+  public getLoadBalancerDisplayName(type?: string): string {
+    switch (type) {
+      case 'PRIORITY':
+        return 'Priority';
+      case 'ROUND_ROBIN':
+        return 'Round Robin';
+      case 'RANDOM':
+        return 'Random';
+      case 'WEIGHTED_RANDOM':
+        return 'Weighted Random';
+      case 'WEIGHTED_ROUND_ROBIN':
+        return 'Weighted Round Robin';
+      default:
+        return type || '';
     }
   }
 

@@ -15,36 +15,33 @@
     limitations under the License.
 
 -->
-@if (providersTableData().length > 0) {
-  @for (provider of providersTableData(); track provider.name; let i = $index) {
+@if (endpointGroupsData().length > 0) {
+  @for (group of endpointGroupsData(); track group.name; let i = $index) {
     <mat-card class="endpoint-group-card">
       <mat-card-content>
         <div class="endpoint-group-card__header">
           <div class="endpoint-group-card__header__title">
-            <h3 class="mat-h3">{{ provider?.name }}</h3>
-            <span class="gio-badge-primary">
-              {{ getProviderTypeDisplayName(provider?.providerConfiguration?.provider) }}
-            </span>
-            @if (provider.endpointCount > 1) {
-              <span class="gio-badge-neutral">{{ provider.endpointCount }} endpoints</span>
+            <h3 class="mat-h3">{{ group?.name }}</h3>
+            @if (group.loadBalancerType) {
+              <span class="gio-badge-neutral">{{ getLoadBalancerDisplayName(group.loadBalancerType) }} LB</span>
             }
-            @if (provider.loadBalancerType === 'PRIORITY') {
-              <span class="gio-badge-neutral">Priority LB</span>
+            @if (group.aliasMode) {
+              <span class="gio-badge-accent">Alias Mode</span>
             }
           </div>
           <div class="endpoint-group-card__header__actions">
             <button
               *gioPermission="{ anyOf: ['api-definition-u'] }"
               mat-stroked-button
-              [attr.aria-label]="isReadOnly() ? 'View provider' : 'Edit Provider'"
+              [attr.aria-label]="isReadOnly() ? 'View endpoint group' : 'Edit endpoint group'"
               [routerLink]="['./provider', i]"
             >
               <mat-icon [svgIcon]="isReadOnly() ? 'gio:eye-empty' : 'gio:edit-pencil'"></mat-icon>
               {{ isReadOnly() ? 'View' : 'Edit' }}
             </button>
             <ng-container *gioPermission="{ anyOf: ['api-definition-u'] }">
-              @if (providersTableData().length > 1) {
-                <button mat-stroked-button aria-label="Delete provider" (click)="deleteGroup(provider.name)" [disabled]="isReadOnly()">
+              @if (endpointGroupsData().length > 1) {
+                <button mat-stroked-button aria-label="Delete endpoint group" (click)="deleteGroup(group.name)" [disabled]="isReadOnly()">
                   <mat-icon svgIcon="gio:trash"></mat-icon>
                   Delete
                 </button>
@@ -54,41 +51,73 @@
         </div>
         <table
           mat-table
-          [dataSource]="provider.providerConfiguration.models"
+          [dataSource]="group.endpointRows"
           [attr.id]="'groupsTable-' + i"
           aria-label="Endpoint group table"
           class="gio-table-light"
         >
-          <!-- Model Column -->
-          <ng-container matColumnDef="model">
-            <th mat-header-cell *matHeaderCellDef id="model">Model</th>
-            <td mat-cell *matCellDef="let element">
-              {{ element.name }}
+          <!-- Endpoint Name Column -->
+          <ng-container matColumnDef="endpointName">
+            <th mat-header-cell *matHeaderCellDef id="endpointName">Endpoint</th>
+            <td mat-cell *matCellDef="let row">
+              {{ row.endpointName }}
             </td>
           </ng-container>
 
-          <!-- Options Column -->
+          <!-- Provider Column -->
+          <ng-container matColumnDef="provider">
+            <th mat-header-cell *matHeaderCellDef id="provider">Provider</th>
+            <td mat-cell *matCellDef="let row">
+              {{ getProviderTypeDisplayName(row.provider) }}
+            </td>
+          </ng-container>
+
+          <!-- Model Name Column -->
+          <ng-container matColumnDef="modelName">
+            <th mat-header-cell *matHeaderCellDef id="modelName">Model</th>
+            <td mat-cell *matCellDef="let row">
+              {{ row.modelName }}
+            </td>
+          </ng-container>
+
+          <!-- Alias Column -->
+          <ng-container matColumnDef="alias">
+            <th mat-header-cell *matHeaderCellDef id="alias">Alias</th>
+            <td mat-cell *matCellDef="let row">
+              {{ row.alias || '-' }}
+            </td>
+          </ng-container>
+
+          <!-- Cost Input Column -->
           <ng-container matColumnDef="costInput">
             <th mat-header-cell *matHeaderCellDef id="costInput">Cost per 1m tokens (input) ($)</th>
-            <td mat-cell *matCellDef="let element">
-              {{ element.inputPrice | number: '1.2' }}
+            <td mat-cell *matCellDef="let row">
+              @if (row.inputPrice != null) {
+                {{ row.inputPrice | number: '1.2' }}
+              } @else {
+                -
+              }
             </td>
           </ng-container>
 
-          <!-- Weight Column -->
+          <!-- Cost Output Column -->
           <ng-container matColumnDef="costOutput">
             <th mat-header-cell *matHeaderCellDef id="costOutput">Cost per 1m tokens (output) ($)</th>
-            <td mat-cell *matCellDef="let element">
-              {{ element.outputPrice | number: '1.2' }}
+            <td mat-cell *matCellDef="let row">
+              @if (row.outputPrice != null) {
+                {{ row.outputPrice | number: '1.2' }}
+              } @else {
+                -
+              }
             </td>
           </ng-container>
 
-          <tr mat-header-row *matHeaderRowDef="llmProxyDisplayedColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: llmProxyDisplayedColumns"></tr>
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
 
           <!-- Row shown when there is no data -->
           <tr class="mat-mdc-row mdc-data-table__row" *matNoDataRow>
-            <td class="mat-mdc-cell mdc-data-table__cell" [attr.colspan]="llmProxyDisplayedColumns.length">No Endpoints</td>
+            <td class="mat-mdc-cell mdc-data-table__cell" [attr.colspan]="displayedColumns.length">No Endpoints</td>
           </tr>
         </table>
       </mat-card-content>
@@ -100,11 +129,11 @@
   *gioPermission="{ anyOf: ['api-definition-u'] }"
   mat-flat-button
   color="primary"
-  aria-label="Add provider"
+  aria-label="Add endpoint group"
   [routerLink]="['./provider/new']"
   [disabled]="isReadOnly()"
 >
-  Add provider
+  Add endpoint group
 </button>
 
 @if (shouldUpgrade$ | async) {

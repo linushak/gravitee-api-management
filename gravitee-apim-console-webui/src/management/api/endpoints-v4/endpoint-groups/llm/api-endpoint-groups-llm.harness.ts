@@ -22,9 +22,9 @@ export class ApiEndpointGroupsLlmHarness extends ComponentHarness {
   static hostSelector = 'api-endpoint-groups-llm';
 
   private getProviderCardsLocator = this.locatorForAll('.endpoint-group-card');
-  private getAddProviderButton = this.locatorFor(MatButtonHarness.with({ selector: '[aria-label="Add provider"]' }));
+  private getAddProviderButton = this.locatorFor(MatButtonHarness.with({ selector: '[aria-label="Add endpoint group"]' }));
   private getEditButtons = this.locatorForAll(MatButtonHarness.with({ text: /Edit|View/ }));
-  private getDeleteButtons = this.locatorForAll(MatButtonHarness.with({ selector: '[aria-label="Delete provider"]' }));
+  private getDeleteButtons = this.locatorForAll(MatButtonHarness.with({ selector: '[aria-label="Delete endpoint group"]' }));
 
   public async getProviderCards(): Promise<number> {
     const cards = await this.getProviderCardsLocator();
@@ -38,17 +38,23 @@ export class ApiEndpointGroupsLlmHarness extends ComponentHarness {
     return titleElement ? await titleElement.text() : '';
   }
 
-  public async getProviderType(index: number): Promise<string> {
-    const badgeElement = await this.locatorForOptional(`.endpoint-group-card:nth-child(${index + 1}) .gio-badge-primary`)();
-    return badgeElement ? await badgeElement.text() : '';
+  public async getBadges(index: number): Promise<string[]> {
+    const neutralBadges = await this.locatorForAll(
+      `.endpoint-group-card:nth-child(${index + 1}) .endpoint-group-card__header__title .gio-badge-neutral`,
+    )();
+    const accentBadges = await this.locatorForAll(
+      `.endpoint-group-card:nth-child(${index + 1}) .endpoint-group-card__header__title .gio-badge-accent`,
+    )();
+    const allBadges = [...neutralBadges, ...accentBadges];
+    return Promise.all(allBadges.map(b => b.text()));
   }
 
-  public async getModelsTable(index: number): Promise<MatTableHarness | null> {
+  public async getEndpointsTable(index: number): Promise<MatTableHarness | null> {
     return await this.locatorForOptional(MatTableHarness.with({ selector: `#groupsTable-${index}` }))();
   }
 
-  public async getModelsTableRows(index: number): Promise<string[][]> {
-    const table = await this.getModelsTable(index);
+  public async getEndpointsTableRows(index: number): Promise<string[][]> {
+    const table = await this.getEndpointsTable(index);
     if (!table) return [];
     return await table.getCellTextByIndex();
   }

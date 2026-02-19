@@ -119,29 +119,35 @@ describe('ApiEndpointGroupsLlmComponent', () => {
   });
 
   describe('table display tests', () => {
-    it('should display providers table correctly', async () => {
+    it('should display endpoint group cards correctly', async () => {
       const apiV4 = fakeApiV4({
         id: API_ID,
         endpointGroups: [
           {
-            name: 'OpenAI Provider',
+            name: 'Azure',
             type: 'llm',
+            loadBalancer: { type: 'PRIORITY' },
             endpoints: [
               {
-                name: 'OpenAI Endpoint',
+                name: 'US East',
                 type: 'llm-proxy',
                 configuration: {
                   provider: 'OPEN_AI_COMPATIBLE',
-                  models: [
-                    { name: 'gpt-3.5-turbo', inputPrice: 0.001, outputPrice: 0.002 },
-                    { name: 'gpt-4', inputPrice: 0.03, outputPrice: 0.06 },
-                  ],
+                  models: [{ name: 'gpt-4o-standard', inputPrice: 1.0, outputPrice: 1.0 }],
+                },
+              },
+              {
+                name: 'EU West',
+                type: 'llm-proxy',
+                configuration: {
+                  provider: 'OPEN_AI_COMPATIBLE',
+                  models: [{ name: 'gpt-4o-standard', inputPrice: 1.0, outputPrice: 1.0 }],
                 },
               },
             ],
           },
           {
-            name: 'Anthropic Provider',
+            name: 'Anthropic',
             type: 'llm',
             endpoints: [
               {
@@ -149,7 +155,7 @@ describe('ApiEndpointGroupsLlmComponent', () => {
                 type: 'llm-proxy',
                 configuration: {
                   provider: 'ANTHROPIC',
-                  models: [{ name: 'claude-3-sonnet', inputPrice: 0.003, outputPrice: 0.015 }],
+                  models: [{ name: 'claude-sonnet-4-20250514', inputPrice: 3.0, outputPrice: 15.0 }],
                 },
               },
             ],
@@ -160,29 +166,33 @@ describe('ApiEndpointGroupsLlmComponent', () => {
       await initComponent(apiV4);
 
       expect(await componentHarness.getProviderCards()).toBe(2);
-      expect(await componentHarness.getProviderName(0)).toBe('OpenAI Provider');
-      expect(await componentHarness.getProviderName(1)).toBe('Anthropic Provider');
-      expect(await componentHarness.getProviderType(0)).toBe('OpenAI Compatible');
-      expect(await componentHarness.getProviderType(1)).toBe('ANTHROPIC');
+      expect(await componentHarness.getProviderName(0)).toBe('Azure');
+      expect(await componentHarness.getProviderName(1)).toBe('Anthropic');
     });
 
-    it('should display models table for each provider', async () => {
+    it('should display endpoint rows with provider and model for each endpoint', async () => {
       const apiV4 = fakeApiV4({
         id: API_ID,
         endpointGroups: [
           {
-            name: 'OpenAI Provider',
+            name: 'Multi-Provider Group',
             type: 'llm',
+            loadBalancer: { type: 'PRIORITY' },
             endpoints: [
               {
-                name: 'OpenAI Endpoint',
+                name: 'Azure US',
                 type: 'llm-proxy',
                 configuration: {
                   provider: 'OPEN_AI_COMPATIBLE',
-                  models: [
-                    { name: 'gpt-3.5-turbo', inputPrice: 0.001, outputPrice: 0.002 },
-                    { name: 'gpt-4', inputPrice: 0.03, outputPrice: 0.06 },
-                  ],
+                  models: [{ name: 'gpt-4o', inputPrice: 2.5, outputPrice: 10.0 }],
+                },
+              },
+              {
+                name: 'Anthropic EU',
+                type: 'llm-proxy',
+                configuration: {
+                  provider: 'ANTHROPIC',
+                  models: [{ name: 'claude-sonnet-4-20250514', inputPrice: 3.0, outputPrice: 15.0 }],
                 },
               },
             ],
@@ -192,13 +202,71 @@ describe('ApiEndpointGroupsLlmComponent', () => {
 
       await initComponent(apiV4);
 
-      const modelsTable = await componentHarness.getModelsTable(0);
-      expect(modelsTable).toBeTruthy();
+      const rows = await componentHarness.getEndpointsTableRows(0);
+      expect(rows).toHaveLength(2);
+      expect(rows[0][0]).toBe('Azure US');
+      expect(rows[0][1]).toBe('OpenAI Compatible');
+      expect(rows[0][2]).toBe('gpt-4o');
+      expect(rows[1][0]).toBe('Anthropic EU');
+      expect(rows[1][1]).toBe('Anthropic');
+      expect(rows[1][2]).toBe('claude-sonnet-4-20250514');
+    });
 
-      const modelsRows = await componentHarness.getModelsTableRows(0);
-      expect(modelsRows).toHaveLength(2);
-      expect(modelsRows[0]).toEqual(['gpt-3.5-turbo', '0.001', '0.002']);
-      expect(modelsRows[1]).toEqual(['gpt-4', '0.03', '0.06']);
+    it('should show alias column when alias is configured', async () => {
+      const apiV4 = fakeApiV4({
+        id: API_ID,
+        endpointGroups: [
+          {
+            name: 'Gravitee',
+            type: 'llm',
+            sharedConfiguration: { enableAliasMode: true },
+            loadBalancer: { type: 'PRIORITY' },
+            endpoints: [
+              {
+                name: 'Azure Endpoint',
+                type: 'llm-proxy',
+                configuration: {
+                  provider: 'OPEN_AI_COMPATIBLE',
+                  models: [{ name: 'gpt-4o-standard', alias: 'premium', inputPrice: 2.5, outputPrice: 10.0 }],
+                },
+              },
+            ],
+          },
+        ],
+      });
+
+      await initComponent(apiV4);
+
+      const badges = await componentHarness.getBadges(0);
+      expect(badges).toContain('Alias Mode');
+
+      const rows = await componentHarness.getEndpointsTableRows(0);
+      expect(rows[0][3]).toBe('premium');
+    });
+
+    it('should show load balancer badge', async () => {
+      const apiV4 = fakeApiV4({
+        id: API_ID,
+        endpointGroups: [
+          {
+            name: 'Azure',
+            type: 'llm',
+            loadBalancer: { type: 'PRIORITY' },
+            endpoints: [
+              {
+                name: 'Endpoint 1',
+                type: 'llm-proxy',
+                configuration: { provider: 'OPEN_AI_COMPATIBLE', models: [{ name: 'gpt-4o' }] },
+              },
+            ],
+          },
+        ],
+      });
+
+      await initComponent(apiV4);
+
+      const badges = await componentHarness.getBadges(0);
+      expect(badges).toContain('Priority LB');
     });
   });
 
@@ -208,22 +276,22 @@ describe('ApiEndpointGroupsLlmComponent', () => {
         id: API_ID,
         endpointGroups: [
           {
-            name: 'OpenAI Provider',
+            name: 'Group 1',
             type: 'llm',
             endpoints: [
               {
-                name: 'OpenAI Endpoint',
+                name: 'Endpoint 1',
                 type: 'llm-proxy',
                 configuration: { provider: 'OPEN_AI_COMPATIBLE', models: [] },
               },
             ],
           },
           {
-            name: 'Anthropic Provider',
+            name: 'Group 2',
             type: 'llm',
             endpoints: [
               {
-                name: 'Anthropic Endpoint',
+                name: 'Endpoint 2',
                 type: 'llm-proxy',
                 configuration: { provider: 'ANTHROPIC', models: [] },
               },
@@ -243,11 +311,11 @@ describe('ApiEndpointGroupsLlmComponent', () => {
         id: API_ID,
         endpointGroups: [
           {
-            name: 'OpenAI Provider',
+            name: 'Group 1',
             type: 'llm',
             endpoints: [
               {
-                name: 'OpenAI Endpoint',
+                name: 'Endpoint 1',
                 type: 'llm-proxy',
                 configuration: { provider: 'OPEN_AI_COMPATIBLE', models: [] },
               },
@@ -262,7 +330,7 @@ describe('ApiEndpointGroupsLlmComponent', () => {
       expect(await componentHarness.isDeleteButtonVisible(0)).toBe(false);
     });
 
-    it('should show add provider button when user has create permission', async () => {
+    it('should show add endpoint group button when user has create permission', async () => {
       const apiV4 = fakeApiV4({
         id: API_ID,
         endpointGroups: [],
@@ -273,7 +341,7 @@ describe('ApiEndpointGroupsLlmComponent', () => {
       expect(await componentHarness.isAddProviderButtonVisible()).toBe(true);
     });
 
-    it('should hide add provider button when user has no create permission', async () => {
+    it('should hide add endpoint group button when user has no create permission', async () => {
       const apiV4 = fakeApiV4({
         id: API_ID,
         endpointGroups: [],
@@ -286,27 +354,27 @@ describe('ApiEndpointGroupsLlmComponent', () => {
   });
 
   describe('delete flow tests', () => {
-    it('should show delete button when there are multiple providers', async () => {
+    it('should show delete button when there are multiple endpoint groups', async () => {
       const apiV4 = fakeApiV4({
         id: API_ID,
         endpointGroups: [
           {
-            name: 'OpenAI Provider',
+            name: 'Group 1',
             type: 'llm',
             endpoints: [
               {
-                name: 'OpenAI Endpoint',
+                name: 'Endpoint 1',
                 type: 'llm-proxy',
                 configuration: { provider: 'OPEN_AI_COMPATIBLE', models: [] },
               },
             ],
           },
           {
-            name: 'Anthropic Provider',
+            name: 'Group 2',
             type: 'llm',
             endpoints: [
               {
-                name: 'Anthropic Endpoint',
+                name: 'Endpoint 2',
                 type: 'llm-proxy',
                 configuration: { provider: 'ANTHROPIC', models: [] },
               },
@@ -317,23 +385,21 @@ describe('ApiEndpointGroupsLlmComponent', () => {
 
       await initComponent(apiV4, ['api-definition-r', 'api-definition-u', 'api-definition-d']);
 
-      // Should have 2 providers
       expect(await componentHarness.getProviderCards()).toBe(2);
-      // Delete button should be visible when there are multiple providers
       expect(await componentHarness.isDeleteButtonVisible(0)).toBe(true);
       expect(await componentHarness.isDeleteButtonVisible(1)).toBe(true);
     });
 
-    it('should not show delete button when there is only one provider', async () => {
+    it('should not show delete button when there is only one endpoint group', async () => {
       const apiV4 = fakeApiV4({
         id: API_ID,
         endpointGroups: [
           {
-            name: 'OpenAI Provider',
+            name: 'Group 1',
             type: 'llm',
             endpoints: [
               {
-                name: 'OpenAI Endpoint',
+                name: 'Endpoint 1',
                 type: 'llm-proxy',
                 configuration: { provider: 'OPEN_AI_COMPATIBLE', models: [] },
               },
@@ -344,46 +410,8 @@ describe('ApiEndpointGroupsLlmComponent', () => {
 
       await initComponent(apiV4, ['api-definition-r', 'api-definition-u', 'api-definition-d']);
 
-      // Should have 1 provider
       expect(await componentHarness.getProviderCards()).toBe(1);
-      // Delete button should not be visible when there is only one provider
       expect(await componentHarness.isDeleteButtonVisible(0)).toBe(false);
-    });
-  });
-
-  describe('navigation tests', () => {
-    it('should have correct routerLink for add provider button', async () => {
-      const apiV4 = fakeApiV4({
-        id: API_ID,
-        endpointGroups: [],
-      });
-
-      await initComponent(apiV4, ['api-definition-r', 'api-definition-u']);
-
-      expect(await componentHarness.isAddProviderButtonVisible()).toBe(true);
-    });
-
-    it('should have correct routerLink for edit provider button', async () => {
-      const apiV4 = fakeApiV4({
-        id: API_ID,
-        endpointGroups: [
-          {
-            name: 'OpenAI Provider',
-            type: 'llm',
-            endpoints: [
-              {
-                name: 'OpenAI Endpoint',
-                type: 'llm-proxy',
-                configuration: { provider: 'OPEN_AI_COMPATIBLE', models: [] },
-              },
-            ],
-          },
-        ],
-      });
-
-      await initComponent(apiV4, ['api-definition-r', 'api-definition-u']);
-
-      expect(await componentHarness.isEditButtonVisible(0)).toBe(true);
     });
   });
 

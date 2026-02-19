@@ -15,25 +15,23 @@
  */
 import { ApiV4 } from '../../../../../entities/management-api-v2';
 
-export type Provider = {
-  name: string;
-  providerConfiguration: ProviderConfiguration;
-  endpointCount: number;
-  loadBalancerType?: string;
-};
-
-export type ProviderConfiguration = {
-  provider: 'OPEN_AI_COMPATIBLE' | 'OPEN_AI' | 'VERTEX_AI' | 'ANTHROPIC';
-  models: Model[];
-};
-
-export type Model = {
-  outputPrice?: number;
+export type EndpointRow = {
+  endpointName: string;
+  provider: string;
+  modelName: string;
+  alias?: string;
   inputPrice?: number;
-  name: string;
+  outputPrice?: number;
 };
 
-export const toProviders = (api: ApiV4): Provider[] => {
+export type EndpointGroupDisplay = {
+  name: string;
+  loadBalancerType?: string;
+  aliasMode: boolean;
+  endpointRows: EndpointRow[];
+};
+
+export const toEndpointGroups = (api: ApiV4): EndpointGroupDisplay[] => {
   if (!api.endpointGroups) {
     return [];
   }
@@ -41,13 +39,35 @@ export const toProviders = (api: ApiV4): Provider[] => {
   return api.endpointGroups
     .filter(endpointGroup => endpointGroup.endpoints && endpointGroup.endpoints.length > 0)
     .map(endpointGroup => {
-      const endpoint = endpointGroup.endpoints[0];
+      const sharedConfig = endpointGroup.sharedConfiguration;
+      const aliasMode = sharedConfig?.enableAliasMode === true;
+
+      const endpointRows: EndpointRow[] = (endpointGroup.endpoints || []).flatMap(endpoint => {
+        const config = endpoint.configuration;
+        if (!config?.models?.length) {
+          return [
+            {
+              endpointName: endpoint.name || 'Unnamed',
+              provider: config?.provider || 'Unknown',
+              modelName: '-',
+            },
+          ];
+        }
+        return config.models.map((model: any) => ({
+          endpointName: endpoint.name || 'Unnamed',
+          provider: config.provider || 'Unknown',
+          modelName: model.name || '-',
+          alias: model.alias || undefined,
+          inputPrice: model.inputPrice,
+          outputPrice: model.outputPrice,
+        }));
+      });
 
       return {
         name: endpointGroup.name,
-        providerConfiguration: endpoint.configuration as ProviderConfiguration,
-        endpointCount: endpointGroup.endpoints.length,
         loadBalancerType: endpointGroup.loadBalancer?.type,
+        aliasMode,
+        endpointRows,
       };
     });
 };
