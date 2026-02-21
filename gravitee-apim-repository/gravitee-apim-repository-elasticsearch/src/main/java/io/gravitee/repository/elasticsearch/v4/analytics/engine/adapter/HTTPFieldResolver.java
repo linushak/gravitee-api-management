@@ -38,6 +38,7 @@ public class HTTPFieldResolver implements FieldResolver {
             case LLM_PROMPT_TOKEN_RECEIVED -> "additional-metrics.long_llm-proxy_tokens-received";
             case LLM_PROMPT_TOKEN_SENT_COST -> "additional-metrics.double_llm-proxy_sent-cost";
             case LLM_PROMPT_TOKEN_RECEIVED_COST -> "additional-metrics.double_llm-proxy_received-cost";
+            case LLM_PROXY_FAILOVER_COUNT -> "additional-metrics.long_llm-proxy_failover-count";
             default -> throw new UnsupportedOperationException("not an HTTP metric");
         };
     }
@@ -65,6 +66,7 @@ public class HTTPFieldResolver implements FieldResolver {
             case Filter.Name.HTTP_USER_AGENT_DEVICE -> "user_agent.device.name";
             case Filter.Name.LLM_PROXY_MODEL -> "additional-metrics.keyword_llm-proxy_model";
             case Filter.Name.LLM_PROXY_PROVIDER -> "additional-metrics.keyword_llm-proxy_provider";
+            case Filter.Name.LLM_PROXY_ENDPOINT -> "additional-metrics.keyword_llm-proxy_endpoint";
             default -> throw new UnsupportedOperationException("not an HTTP filter");
         };
     }
@@ -92,6 +94,7 @@ public class HTTPFieldResolver implements FieldResolver {
             case HTTP_USER_AGENT_DEVICE -> "user_agent.device.name";
             case LLM_PROXY_MODEL -> "additional-metrics.keyword_llm-proxy_model";
             case LLM_PROXY_PROVIDER -> "additional-metrics.keyword_llm-proxy_provider";
+            case LLM_PROXY_ENDPOINT -> "additional-metrics.keyword_llm-proxy_endpoint";
             default -> throw new UnsupportedOperationException("not an HTTP facet");
         };
     }

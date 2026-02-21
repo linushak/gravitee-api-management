@@ -24,8 +24,8 @@ import io.gravitee.rest.api.management.v2.rest.model.EndpointGroupV4;
 import io.gravitee.rest.api.management.v2.rest.model.EndpointV2;
 import io.gravitee.rest.api.management.v2.rest.model.EndpointV4;
 import io.gravitee.rest.api.management.v2.rest.model.HttpEndpointV2;
-import io.gravitee.rest.api.service.exceptions.TechnicalManagementException;
 import io.gravitee.rest.api.management.v2.rest.model.LoadBalancer;
+import io.gravitee.rest.api.service.exceptions.TechnicalManagementException;
 import java.util.List;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -79,6 +79,7 @@ public interface EndpointMapper {
     // V2
 
     @ValueMapping(source = "PRIORITY", target = MappingConstants.NULL)
+    @ValueMapping(source = "ADAPTIVE", target = MappingConstants.NULL)
     io.gravitee.definition.model.LoadBalancerType toV2LoadBalancerType(LoadBalancer.TypeEnum type);
 
     io.gravitee.definition.model.Endpoint mapEndpoint(HttpEndpointV2 endpoint);

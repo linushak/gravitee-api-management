@@ -48,6 +48,8 @@ export enum AggregationFields {
   MCP_TOOLS_CALL = 'additional-metrics.keyword_mcp-proxy_tools/call',
   MCP_RESOURCES_READ = 'additional-metrics.keyword_mcp-proxy_resources/read',
   MCP_PROMPTS_GET = 'additional-metrics.keyword_mcp-proxy_prompts/get',
+  LLM_PROXY_ENDPOINT = 'additional-metrics.keyword_llm-proxy_endpoint',
+  LLM_PROXY_FAILOVER_COUNT = 'additional-metrics.long_llm-proxy_failover-count',
 }
 
 export interface AnalyticsHistogramAggregation {

@@ -1,0 +1,118 @@
+<!--
+
+    Copyright (C) 2015 The Gravitee team (http://gravitee.io)
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+            http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+
+-->
+<api-navigation-header [menuItemHeader]="menuItemHeader">
+  <div actionButtons>
+    <button mat-raised-button (click)="navigateToLogs()">View Logs</button>
+  </div>
+</api-navigation-header>
+
+<api-analytics-proxy-filter-bar
+  [activeFilters]="activeFilters()"
+  [plans]="apiPlans$ | async"
+  (filtersChange)="onFiltersChange($event)"
+  (refresh)="onRefreshFilters()"
+/>
+
+<div class="llm-filters">
+  <mat-form-field appearance="outline" class="llm-filter-field">
+    <mat-label>Endpoint</mat-label>
+    <mat-select [(ngModel)]="selectedEndpoints" multiple (selectionChange)="onLlmFilterChange()">
+      @for (ep of availableEndpoints; track ep) {
+        <mat-option [value]="ep">{{ ep }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="llm-filter-field">
+    <mat-label>Model</mat-label>
+    <mat-select [(ngModel)]="selectedModels" multiple (selectionChange)="onLlmFilterChange()">
+      @for (model of availableModels; track model) {
+        <mat-option [value]="model">{{ model }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="llm-filter-field">
+    <mat-label>Provider</mat-label>
+    <mat-select [(ngModel)]="selectedProviders" multiple (selectionChange)="onLlmFilterChange()">
+      @for (provider of availableProviders; track provider) {
+        <mat-option [value]="provider">{{ provider }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</div>
+
+<div class="widgets">
+  <div class="top-row">
+    @for (widgetConfig$ of topRowTransformed$; track $index) {
+      @if (widgetConfig$ | async; as widgetConfig) {
+        <api-analytics-widget [config]="widgetConfig" />
+      }
+    }
+  </div>
+
+  <div class="left-column">
+    @for (widgetConfig$ of leftColumnTransformed$; track $index) {
+      @if (widgetConfig$ | async; as widgetConfig) {
+        <api-analytics-widget [config]="widgetConfig" />
+      }
+    }
+  </div>
+
+  <div class="right-column">
+    <mat-card class="success-rate-card">
+      <mat-card-header>
+        <mat-card-title>Endpoint Success Rates</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        @if (endpointSuccessData$ | async; as rows) {
+          @if (rows.length > 0) {
+            <table class="success-rate-table">
+              <thead>
+                <tr>
+                  <th class="text-col">Endpoint</th>
+                  <th class="num-col">Requests</th>
+                  <th class="num-col">% Success</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows; track row.endpoint) {
+                  <tr>
+                    <td class="text-col">{{ row.endpoint }}</td>
+                    <td class="num-col">{{ row.total }}</td>
+                    <td class="num-col">{{ row.successRate }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <div class="empty-state">No data available</div>
+          }
+        } @else {
+          <div class="loading-state">Loading...</div>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    @for (widgetConfig$ of rightColumnTransformed$; track $index) {
+      @if (widgetConfig$ | async; as widgetConfig) {
+        <api-analytics-widget [config]="widgetConfig" />
+      }
+    }
+  </div>
+</div>

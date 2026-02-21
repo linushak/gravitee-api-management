@@ -57,6 +57,7 @@ public record Filter(Filter.Name name, Operator operator, Object value) {
         HTTP_RESPONSE_CONTENT_LENGTH,
         LLM_PROXY_MODEL,
         LLM_PROXY_PROVIDER,
+        LLM_PROXY_ENDPOINT,
     }
 
     public enum Operator {

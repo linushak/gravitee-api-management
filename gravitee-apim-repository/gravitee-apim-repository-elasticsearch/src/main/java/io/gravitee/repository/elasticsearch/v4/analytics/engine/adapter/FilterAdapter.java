@@ -54,7 +54,8 @@ public class FilterAdapter {
         Filter.Name.GEO_IP_COUNTRY,
         Filter.Name.GEO_IP_CONTINENT,
         Filter.Name.LLM_PROXY_MODEL,
-        Filter.Name.LLM_PROXY_PROVIDER
+        Filter.Name.LLM_PROXY_PROVIDER,
+        Filter.Name.LLM_PROXY_ENDPOINT
     );
 
     static final List<Filter.Name> MESSAGE_FILTER_NAMES = List.of(

@@ -43,6 +43,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
           filters:
               - API
               - APPLICATION
@@ -68,6 +69,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
 
         - name: HTTP_ERRORS
           label: Error Rate
@@ -100,6 +102,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
           filters:
               - API
               - APPLICATION
@@ -125,6 +128,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
 
         - name: HTTP_REQUEST_CONTENT_LENGTH
           label: Request content length
@@ -162,6 +166,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
           filters:
               - API
               - APPLICATION
@@ -186,6 +191,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
 
         - name: HTTP_RESPONSE_CONTENT_LENGTH
           label: Response content length
@@ -223,6 +229,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
           filters:
               - API
               - APPLICATION
@@ -247,6 +254,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
 
         - name: HTTP_ENDPOINT_RESPONSE_TIME
           label: Endpoint response time
@@ -284,6 +292,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
           filters:
               - API
               - APPLICATION
@@ -308,6 +317,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
 
         - name: HTTP_GATEWAY_RESPONSE_TIME
           label: Gateway response time
@@ -345,6 +355,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
           filters:
               - API
               - APPLICATION
@@ -369,6 +380,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
 
         - name: HTTP_GATEWAY_LATENCY
           label: Latency
@@ -406,6 +418,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
           filters:
               - API
               - APPLICATION
@@ -430,6 +443,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
 
         - name: LLM_PROMPT_TOKEN_SENT
           label: Sent token count
@@ -461,6 +475,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
           filters:
               - API
               - APPLICATION
@@ -484,6 +499,7 @@ spec:
               - GEO_IP_CONTINENT
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
 
         - name: LLM_PROMPT_TOKEN_RECEIVED
           label: Received token count
@@ -515,6 +531,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
           filters:
               - API
               - APPLICATION
@@ -539,6 +556,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
 
         - name: LLM_PROMPT_TOKEN_SENT_COST
           label: Sent token cost
@@ -570,6 +588,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
           filters:
               - API
               - APPLICATION
@@ -594,6 +613,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
 
         - name: LLM_PROMPT_TOKEN_RECEIVED_COST
           label: Received token cost
@@ -625,6 +645,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
           filters:
               - API
               - APPLICATION
@@ -649,6 +670,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
 
         - name: LLM_PROMPT_TOTAL_TOKEN
           label: Total token count
@@ -680,6 +702,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
           filters:
               - API
               - APPLICATION
@@ -704,6 +727,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
 
         - name: LLM_PROMPT_TOKEN_COST
           label: Total token cost
@@ -736,6 +760,7 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
           filters:
               - API
               - APPLICATION
@@ -760,6 +785,36 @@ spec:
               - CONSUMER_IP
               - LLM_PROXY_MODEL
               - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
+
+        - name: LLM_PROXY_FAILOVER_COUNT
+          label: Failover count
+          apis:
+              - LLM
+          type: COUNTER
+          measures:
+              - COUNT
+              - AVG
+          facets:
+              - API
+              - APPLICATION
+              - PLAN
+              - GATEWAY
+              - TENANT
+              - ZONE
+              - LLM_PROXY_MODEL
+              - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
+          filters:
+              - API
+              - APPLICATION
+              - PLAN
+              - GATEWAY
+              - TENANT
+              - ZONE
+              - LLM_PROXY_MODEL
+              - LLM_PROXY_PROVIDER
+              - LLM_PROXY_ENDPOINT
 
         - name: MESSAGE_PAYLOAD_SIZE
           label: Message Payload Size
@@ -1649,6 +1704,13 @@ spec:
           operators:
               - EQ
               - IN
+
+        - name: LLM_PROXY_ENDPOINT
+          label: LLM Endpoint
+          type: KEYWORD
+          operators:
+              - EQ
+              - IN
     facets:
         - name: API
           label: API
@@ -1760,4 +1822,8 @@ spec:
 
         - name: LLM_PROXY_PROVIDER
           label: LLM Provider
+          type: KEYWORD
+
+        - name: LLM_PROXY_ENDPOINT
+          label: LLM Endpoint
           type: KEYWORD

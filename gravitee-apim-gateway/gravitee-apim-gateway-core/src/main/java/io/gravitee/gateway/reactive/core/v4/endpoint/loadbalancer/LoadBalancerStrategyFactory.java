@@ -38,6 +38,8 @@ public final class LoadBalancerStrategyFactory {
                 return new WeightedRandomLoadBalancer(endpoints);
             case PRIORITY:
                 return new PriorityLoadBalancer(endpoints);
+            case ADAPTIVE:
+                return new RoundRobinLoadBalancer(endpoints);
             default:
             case ROUND_ROBIN:
                 return new RoundRobinLoadBalancer(endpoints);

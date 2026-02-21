@@ -27,4 +27,7 @@ export type GroupByField =
   | 'application-id'
   | 'plan-id'
   | 'path-info.keyword'
-  | 'additional-metrics.long_mcp-proxy_response-error-code';
+  | 'additional-metrics.long_mcp-proxy_response-error-code'
+  | 'additional-metrics.keyword_llm-proxy_endpoint'
+  | 'additional-metrics.keyword_llm-proxy_model'
+  | 'additional-metrics.keyword_llm-proxy_provider';

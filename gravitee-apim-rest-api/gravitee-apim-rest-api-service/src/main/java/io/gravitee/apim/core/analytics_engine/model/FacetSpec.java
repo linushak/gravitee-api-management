@@ -47,6 +47,7 @@ public record FacetSpec(Name name, String label, String type, List<Object> enumV
         API_VISIBILITY,
         LLM_PROXY_MODEL,
         LLM_PROXY_PROVIDER,
+        LLM_PROXY_ENDPOINT,
     }
 
     public enum Type {

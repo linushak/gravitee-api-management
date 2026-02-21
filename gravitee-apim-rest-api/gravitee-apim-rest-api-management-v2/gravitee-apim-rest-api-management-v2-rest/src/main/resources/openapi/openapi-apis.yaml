@@ -4726,6 +4726,7 @@ components:
                         - WEIGHTED_RANDOM
                         - WEIGHTED_ROUND_ROBIN
                         - PRIORITY
+                        - ADAPTIVE
         LoggingV4:
             type: object
             properties:

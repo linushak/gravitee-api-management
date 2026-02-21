@@ -48,4 +48,5 @@ public enum Facet {
     API_VISIBILITY,
     LLM_PROXY_MODEL,
     LLM_PROXY_PROVIDER,
+    LLM_PROXY_ENDPOINT,
 }

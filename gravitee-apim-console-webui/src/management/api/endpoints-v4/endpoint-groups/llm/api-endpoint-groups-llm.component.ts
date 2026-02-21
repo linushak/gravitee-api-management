@@ -160,6 +160,8 @@ export class ApiEndpointGroupsLlmComponent {
         return 'Weighted Random';
       case 'WEIGHTED_ROUND_ROBIN':
         return 'Weighted Round Robin';
+      case 'ADAPTIVE':
+        return 'Adaptive';
       default:
         return type || '';
     }

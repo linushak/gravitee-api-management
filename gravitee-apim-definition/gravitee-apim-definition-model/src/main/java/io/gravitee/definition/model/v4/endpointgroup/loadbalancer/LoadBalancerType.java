@@ -31,7 +31,8 @@ public enum LoadBalancerType {
     RANDOM("random"),
     WEIGHTED_ROUND_ROBIN("weighted-round-robin"),
     WEIGHTED_RANDOM("weighted-random"),
-    PRIORITY("priority");
+    PRIORITY("priority"),
+    ADAPTIVE("adaptive");
 
     @JsonValue
     private final String label;

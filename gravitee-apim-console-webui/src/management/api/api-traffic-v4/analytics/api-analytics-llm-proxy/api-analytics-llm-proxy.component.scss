@@ -1,0 +1,92 @@
+@use 'sass:map';
+@use '@angular/material/index' as mat;
+@use '@gravitee/ui-particles-angular/index' as gio;
+@use 'src/scss/gio-layout' as gio-layout;
+
+:host {
+  @include gio-layout.gio-full-width-content-container;
+
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.llm-filters {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.llm-filter-field {
+  min-width: 180px;
+  max-width: 240px;
+}
+
+.widgets {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: auto auto;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.top-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+
+.left-column,
+.right-column {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+.success-rate-card {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.success-rate-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+
+  th,
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  }
+
+  th {
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.6);
+    text-align: left;
+  }
+
+  .text-col {
+    text-align: left;
+  }
+
+  .num-col {
+    text-align: right;
+  }
+
+  tbody tr:hover {
+    background-color: rgba(0, 0, 0, 0.02);
+  }
+}
+
+.empty-state,
+.loading-state {
+  padding: 24px;
+  text-align: center;
+  color: rgba(0, 0, 0, 0.4);
+  font-size: 14px;
+}

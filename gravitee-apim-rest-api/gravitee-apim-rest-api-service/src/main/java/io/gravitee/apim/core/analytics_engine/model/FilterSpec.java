@@ -55,6 +55,7 @@ public record FilterSpec(Name name, String label, Type type, List<String> enumVa
         HTTP_RESPONSE_CONTENT_LENGTH,
         LLM_PROXY_MODEL,
         LLM_PROXY_PROVIDER,
+        LLM_PROXY_ENDPOINT,
     }
 
     public enum Type {

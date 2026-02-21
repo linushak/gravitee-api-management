@@ -1529,6 +1529,7 @@ components:
             - WEIGHTED_RANDOM
             - WEIGHTED_ROUND_ROBIN
             - PRIORITY
+            - ADAPTIVE
       required:
         - type
     LoggingV4:

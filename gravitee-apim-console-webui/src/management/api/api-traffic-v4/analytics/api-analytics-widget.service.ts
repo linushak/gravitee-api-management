@@ -39,6 +39,7 @@ export interface ApiAnalyticsWidgetUrlParamsData {
   httpStatuses?: string[];
   applications?: string[];
   plans?: string[];
+  additionalFilters?: EsFilter[];
 }
 
 // Colors for charts
@@ -375,14 +376,11 @@ export class ApiAnalyticsWidgetService {
     if (urlParamsData.applications && urlParamsData.applications.length > 0) {
       filters.push({ type: 'isin', field: 'application-id', values: urlParamsData.applications });
     }
+    if (urlParamsData.additionalFilters?.length) {
+      filters.push(...urlParamsData.additionalFilters);
+    }
 
-    const queryString = toQuery(filters);
-
-    // if (urlParamsData.terms && urlParamsData.terms.length > 0) {
-    //   queryString = queryString + '&terms=' + urlParamsData.terms;
-    // }
-
-    return queryString;
+    return toQuery(filters);
   }
 
   private transformHistogramResponseToApiAnalyticsWidgetConfig(

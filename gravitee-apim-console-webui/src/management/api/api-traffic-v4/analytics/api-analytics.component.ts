@@ -21,6 +21,7 @@ import { ApiAnalyticsMessageComponent } from './api-analytics-message/api-analyt
 import { ApiAnalyticsProxyComponent } from './api-analytics-proxy/api-analytics-proxy.component';
 import { ApiAnalyticsNativeComponent } from './api-analytics-native/api-analytics-native.component';
 import { ApiAnalyticsMcpProxyComponent } from './api-analytics-mcp-proxy/api-analytics-mcp-proxy.component';
+import { ApiAnalyticsLlmProxyComponent } from './api-analytics-llm-proxy/api-analytics-llm-proxy.component';
 
 import { onlyApiV4Filter } from '../../../../util/apiFilter.operator';
 import { ApiV2Service } from '../../../../services-ngx/api-v2.service';
@@ -33,6 +34,7 @@ import { ApiV2Service } from '../../../../services-ngx/api-v2.service';
     ApiAnalyticsProxyComponent,
     ApiAnalyticsNativeComponent,
     ApiAnalyticsMcpProxyComponent,
+    ApiAnalyticsLlmProxyComponent,
   ],
   template: `
     @if (api$ | async; as api) {
@@ -41,7 +43,7 @@ import { ApiV2Service } from '../../../../services-ngx/api-v2.service';
           <api-analytics-message />
         }
         @case ('LLM_PROXY') {
-          <api-analytics-proxy />
+          <api-analytics-llm-proxy />
         }
         @case ('PROXY') {
           <api-analytics-proxy />
